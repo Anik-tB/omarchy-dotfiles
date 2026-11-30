@@ -24,11 +24,11 @@
           "id": "anik.indicators"
         },
         {
-          "id": "omarchy.system-update"
-        },
-        {
           "id": "anik.power",
           "showPercentage": true
+        },
+        {
+          "id": "omarchy.system-update"
         }
       ],
       "left": [

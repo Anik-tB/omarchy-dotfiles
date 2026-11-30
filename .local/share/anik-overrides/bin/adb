@@ -1,0 +1,51 @@
+#!/bin/bash
+# Wrapper around adb for sandboxed runs (e.g., Antigravity's terminal sandbox).
+# Placed in ~/.local/share/anik-overrides/bin ahead of /usr/bin on PATH.
+# Delete this file to invoke /usr/bin/adb directly again.
+#
+# In pre-main static initialization (adb_utils.cpp), adb calls stat("$HOME/.android")
+# and aborts with SIGABRT if it does not exist and mkdir fails (e.g., EROFS in a
+# read-only sandbox). When $HOME/.android is missing and $HOME is not writable,
+# redirect HOME to a writable temp directory so adb does not crash at startup.
+
+set -euo pipefail
+
+resolve_real_adb() {
+  local self_dir dir candidate cand_dir
+  if [[ ${BASH_SOURCE[0]} == */* ]]; then
+    self_dir=$(cd -- "${BASH_SOURCE[0]%/*}" && pwd -P)
+  else
+    self_dir=$(pwd -P)
+  fi
+
+  local -a path_dirs
+  IFS=: read -ra path_dirs <<< "${PATH:-/usr/local/bin:/usr/bin}"
+  for dir in "${path_dirs[@]}"; do
+    [[ -n $dir ]] || dir="."
+    candidate="${dir%/}/adb"
+    [[ -x $candidate && ! -d $candidate ]] || continue
+    cand_dir=$(cd -- "$dir" 2>/dev/null && pwd -P) || continue
+    [[ $cand_dir == "$self_dir" ]] && continue
+    printf '%s\n' "$candidate"
+    return 0
+  done
+
+  printf '%s\n' "/usr/bin/adb"
+}
+
+real_adb=$(resolve_real_adb)
+
+if [[ -z ${HOME:-} ]] || { [[ ! -e "${HOME:-}/.android" ]] && [[ ! -w "${HOME:-}" ]]; }; then
+  fallback_root="${TMPDIR:-/tmp}"
+  sandbox_home="${fallback_root%/}/adb-sandbox-home-$(id -u)"
+  if [[ ! -d $sandbox_home ]]; then
+    mkdir -m 0700 -- "$sandbox_home" 2>/dev/null || true
+  fi
+  if [[ -d $sandbox_home && -O $sandbox_home && -w $sandbox_home ]]; then
+    export HOME="$sandbox_home"
+  elif sandbox_home=$(mktemp -d "${fallback_root%/}/adb-sandbox-home.XXXXXX" 2>/dev/null); then
+    export HOME="$sandbox_home"
+  fi
+fi
+
+exec "$real_adb" "$@"
