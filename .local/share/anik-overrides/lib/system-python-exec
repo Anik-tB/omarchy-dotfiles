@@ -1,0 +1,55 @@
+#!/bin/bash
+# Dispatch an overridden Arch system command with /usr/bin/python3 when its
+# upstream script uses "#!/usr/bin/env python*", bypassing mise's Python shim.
+# Invoked via symlinks in ~/.local/share/anik-overrides/bin/<cmd>.
+# Delete a symlink there to invoke /usr/bin/<cmd> directly again.
+
+set -euo pipefail
+
+cmd_name=${BASH_SOURCE[0]##*/}
+if [[ -z $cmd_name || $cmd_name == "system-python-exec" ]]; then
+  printf 'system-python-exec: invoke via a named symlink in anik-overrides/bin\n' >&2
+  exit 1
+fi
+
+resolve_real_cmd() {
+  local self_dir="" self_real="" dir candidate cand_dir cand_real
+  if [[ ${BASH_SOURCE[0]} == */* ]]; then
+    self_dir=$(cd -- "${BASH_SOURCE[0]%/*}" 2>/dev/null && pwd -P) || self_dir=""
+  fi
+  self_real=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null) || self_real=""
+
+  local -a path_dirs
+  IFS=: read -ra path_dirs <<< "${PATH:-/usr/local/bin:/usr/bin}"
+  for dir in "${path_dirs[@]}"; do
+    [[ -n $dir ]] || dir="."
+    candidate="${dir%/}/$cmd_name"
+    [[ -x $candidate && ! -d $candidate ]] || continue
+    cand_dir=$(cd -- "$dir" 2>/dev/null && pwd -P) || continue
+    [[ -n $self_dir && $cand_dir == "$self_dir" ]] && continue
+    if [[ -n $self_real ]]; then
+      cand_real=$(readlink -f -- "$candidate" 2>/dev/null) || cand_real=""
+      [[ $cand_real == "$self_real" ]] && continue
+    fi
+    printf '%s\n' "$candidate"
+    return 0
+  done
+
+  printf '/usr/bin/%s\n' "$cmd_name"
+}
+
+target=$(resolve_real_cmd)
+if [[ ! -x $target ]]; then
+  printf '%s: command not found\n' "$cmd_name" >&2
+  exit 127
+fi
+
+shebang=""
+if [[ -r $target ]]; then
+  LC_ALL=C IFS= read -rn 64 shebang < "$target" || true
+fi
+if [[ $shebang == "#!/usr/bin/env python"* ]]; then
+  exec /usr/bin/python3 "$target" "$@"
+fi
+
+exec "$target" "$@"

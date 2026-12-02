@@ -2,6 +2,11 @@
 -- HP EliteBook 830 G5 | Intel UHD 620 | 16 GB RAM
 -- Goal: smooth, responsive, battery-conscious
 
+-- Custom lavender-violet cursor matching the Anik theme (#a08ae6), size 30.
+hl.env("XCURSOR_THEME", "Anik-Violet")
+hl.env("XCURSOR_SIZE", "30")
+hl.env("HYPRCURSOR_SIZE", "30")
+
 hl.config({
     general = {
         gaps_in = 2,
