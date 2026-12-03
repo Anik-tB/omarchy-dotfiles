@@ -1138,3 +1138,32 @@
 2026-12-02T11:31:32.042787Z  INFO herdr::server::headless::bootstrap: herdr server started api_socket=/home/anik/.config/herdr/herdr.sock client_socket=/home/anik/.config/herdr/herdr-client.sock
 2026-12-02T11:31:32.042878Z  INFO herdr::logging: herdr starting event="app.startup" subsystem="server" outcome="started" pid=1109
 2026-12-02T12:01:37.042653Z  INFO herdr::logging: checking for updates event="update.check.start" subsystem="update" outcome="started"
+2026-12-02T12:31:20.757074Z  INFO herdr::platform::linux::shutdown: host shutdown requested; preserving session before pane termination
+2026-12-02T12:31:20.757123Z  INFO herdr::server::headless::lifecycle: server shutdown initiated reason=host shutdown
+2026-12-02T12:31:20.807364Z  INFO herdr::server::headless::lifecycle: completing server shutdown
+2026-12-02T12:31:20.807788Z  INFO herdr::logging: session cleared event="persist.clear" subsystem="persist" outcome="ok" path=/home/anik/.config/herdr/session.json
+2026-12-02T12:31:20.807827Z  INFO herdr::server::headless: headless server exiting
+2026-12-02T12:31:20.809788Z  INFO herdr::logging: herdr exiting event="app.shutdown" subsystem="server" outcome="completed" pid=1109
+2026-12-02T13:01:10.868513Z  INFO herdr::api::server: api server listening path=/home/anik/.config/herdr/herdr.sock
+2026-12-02T13:01:10.871608Z  INFO herdr::persist::io: session file is missing event="persist.restore" subsystem="persist" outcome="missing" path=/home/anik/.config/herdr/session.json
+2026-12-02T13:01:10.871697Z  INFO herdr::app: using pane scrollback configuration pane_scrollback_limit_bytes=10000000
+2026-12-02T13:01:11.005656Z  INFO herdr::logging: checking for updates event="update.check.start" subsystem="update" outcome="started"
+2026-12-02T13:01:11.006366Z  INFO herdr::server::headless: client protocol socket listening path=/home/anik/.config/herdr/herdr-client.sock
+2026-12-02T13:01:11.006463Z  INFO herdr::server::headless::bootstrap: herdr server started api_socket=/home/anik/.config/herdr/herdr.sock client_socket=/home/anik/.config/herdr/herdr-client.sock
+2026-12-02T13:01:11.006529Z  INFO herdr::logging: herdr starting event="app.startup" subsystem="server" outcome="started" pid=1100
+2026-12-02T13:31:11.007561Z  INFO herdr::logging: checking for updates event="update.check.start" subsystem="update" outcome="started"
+2026-12-02T14:01:11.009349Z  INFO herdr::logging: checking for updates event="update.check.start" subsystem="update" outcome="started"
+2026-12-02T14:31:11.010583Z  INFO herdr::logging: checking for updates event="update.check.start" subsystem="update" outcome="started"
+2026-12-02T14:58:07.003731Z  INFO herdr::platform::linux::shutdown: host shutdown requested; preserving session before pane termination
+2026-12-02T14:58:07.003815Z  INFO herdr::server::headless::lifecycle: server shutdown initiated reason=host shutdown
+2026-12-02T14:58:07.054024Z  INFO herdr::server::headless::lifecycle: completing server shutdown
+2026-12-02T14:58:07.054380Z  INFO herdr::logging: session cleared event="persist.clear" subsystem="persist" outcome="ok" path=/home/anik/.config/herdr/session.json
+2026-12-02T14:58:07.054416Z  INFO herdr::server::headless: headless server exiting
+2026-12-02T14:58:07.056238Z  INFO herdr::logging: herdr exiting event="app.shutdown" subsystem="server" outcome="completed" pid=1100
+2026-12-03T03:12:56.327800Z  INFO herdr::api::server: api server listening path=/home/anik/.config/herdr/herdr.sock
+2026-12-03T03:12:56.330157Z  INFO herdr::persist::io: session file is missing event="persist.restore" subsystem="persist" outcome="missing" path=/home/anik/.config/herdr/session.json
+2026-12-03T03:12:56.330287Z  INFO herdr::app: using pane scrollback configuration pane_scrollback_limit_bytes=10000000
+2026-12-03T03:12:56.462173Z  INFO herdr::logging: checking for updates event="update.check.start" subsystem="update" outcome="started"
+2026-12-03T03:12:56.463042Z  INFO herdr::server::headless: client protocol socket listening path=/home/anik/.config/herdr/herdr-client.sock
+2026-12-03T03:12:56.463121Z  INFO herdr::server::headless::bootstrap: herdr server started api_socket=/home/anik/.config/herdr/herdr.sock client_socket=/home/anik/.config/herdr/herdr-client.sock
+2026-12-03T03:12:56.463200Z  INFO herdr::logging: herdr starting event="app.startup" subsystem="server" outcome="started" pid=1089
