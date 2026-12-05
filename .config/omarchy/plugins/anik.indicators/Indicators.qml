@@ -240,53 +240,37 @@ BarWidget {
     sourceComponent: root.vertical ? verticalIndicatorsTree : horizontalIndicatorsTree
   }
 
-  // Where the hidden icons would show: hovering there reveals them, and the
-  // rest of the bar leaves them hidden. Hidden, they take no room, so the zone
-  // reaches past the widget on the side they grow toward. Revealed, it keeps
-  // half that reach: in the centered box the widget slides half its growth
-  // back the other way as the box re-centers, and a zone that stopped at the
-  // widget's edge would lose the pointer that opened it, closing and
-  // reopening in a loop. Below the icons so their mouse areas receive hover;
-  // the icons themselves keep the inactive block revealed while hovered.
-  Item {
-    objectName: "hiddenBlockZone"
-    z: -1
-
-    readonly property real reach: (orientationLoader.item ? orientationLoader.item.inactiveLength : 0) * (root.revealInactiveIndicators ? 0.5 : 1)
-    readonly property real alongStart: root.fixedAtStart ? 0 : -reach
-    readonly property real alongLength: (root.vertical ? root.implicitHeight : root.implicitWidth) + reach
-
-    x: root.vertical ? 0 : alongStart
-    y: root.vertical ? alongStart : 0
-    width: root.vertical ? root.implicitWidth : alongLength
-    height: root.vertical ? alongLength : root.implicitHeight
-
-    HoverHandler {
-      onHoveredChanged: root.setIndicatorAreaHovered(hovered)
-    }
-  }
-
   // The two blocks are placed by hand rather than by a Row or Column: a
   // Column cannot reverse its order, and the inactive area has to go on
   // whichever side is away from the fixed edge.
+  // Anik: hover tracking stays scoped to the indicator widget itself (no
+  // hiddenBlockZone extending over adjacent modules like power), because with
+  // a collapsed dot + animated width, a halving reach zone oscillates over neighbors.
   Component {
     id: horizontalIndicatorsTree
 
     Item {
-      readonly property real inactiveLength: inactiveHorizontalBlock.implicitWidth
-
       implicitWidth: activeHorizontalBlock.implicitWidth + inactiveHorizontalArea.implicitWidth
       implicitHeight: Math.max(activeHorizontalBlock.implicitHeight, inactiveHorizontalArea.implicitHeight)
       width: implicitWidth
       height: implicitHeight
 
+      HoverHandler {
+        onHoveredChanged: root.setIndicatorAreaHovered(hovered)
+      }
+
       Item {
         id: inactiveHorizontalArea
+        readonly property bool hasInactive: inactiveHorizontalBlock.implicitWidth > 0
 
         x: root.fixedAtStart ? activeHorizontalBlock.width : 0
         // Anik: collapsed, it keeps a small hover target with a faint dot, so
         // pointing at that spot (and only there) opens the row.
-        implicitWidth: root.revealInactiveIndicators ? inactiveHorizontalBlock.implicitWidth : Style.space(20)
+        implicitWidth: !hasInactive
+          ? 0
+          : (root.revealInactiveIndicators
+              ? Math.max(inactiveHorizontalBlock.implicitWidth, Style.space(20))
+              : Style.space(20))
         implicitHeight: Math.max(inactiveHorizontalBlock.implicitHeight, root.barSize)
         width: implicitWidth
         height: implicitHeight
@@ -299,7 +283,7 @@ BarWidget {
           height: width
           radius: width / 2
           color: root.bar && root.bar.foreground ? root.bar.foreground : "white"
-          opacity: root.revealInactiveIndicators ? 0 : 0.4
+          opacity: inactiveHorizontalArea.hasInactive && !root.revealInactiveIndicators ? 0.4 : 0
           Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
         }
 
@@ -331,12 +315,14 @@ BarWidget {
     id: verticalIndicatorsTree
 
     Item {
-      readonly property real inactiveLength: inactiveVerticalBlock.implicitHeight
-
       implicitWidth: Math.max(activeVerticalBlock.implicitWidth, inactiveVerticalArea.implicitWidth)
       implicitHeight: activeVerticalBlock.implicitHeight + inactiveVerticalArea.implicitHeight
       width: implicitWidth
       height: implicitHeight
+
+      HoverHandler {
+        onHoveredChanged: root.setIndicatorAreaHovered(hovered)
+      }
 
       Item {
         id: inactiveVerticalArea
