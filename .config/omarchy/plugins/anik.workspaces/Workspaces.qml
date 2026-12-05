@@ -337,8 +337,10 @@ BarWidget {
           scale: ws.focused ? 0.3 : (wsHover.hovered ? 1.35 : 1)
           visible: opacity > 0
           width: ws.occupied ? Style.space(6) : Style.space(4); height: width; radius: width / 2
-          // translucent text for empty workspaces: readable on any wallpaper
-          color: ws.occupied || wsHover.hovered ? themePalette.text : themePalette.faint
+          // Anik: occupied inactive dots glow in the accent hue; empty ones stay subtle.
+          color: wsHover.hovered
+            ? themePalette.textBright
+            : (ws.occupied ? Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.82) : themePalette.faint)
           Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
           Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
           Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }

@@ -28,6 +28,9 @@
           "showPercentage": true
         },
         {
+          "id": "omarchy.weather"
+        },
+        {
           "id": "omarchy.system-update"
         }
       ],
@@ -54,6 +57,9 @@
         },
         {
           "id": "anik.audio"
+        },
+        {
+          "id": "omarchy.microphone"
         },
         {
           "id": "anik.network"
@@ -85,7 +91,18 @@
     "omarchy.menu"
   ],
   "dock": {
-    "autohide": true
+    "autohide": true,
+    "pinned": [
+      "folio",
+      "brave-browser",
+      "chatgpt",
+      "omarchy-terminal",
+      "antigravity",
+      "com.microsoft.VSCode",
+      "cliamp",
+      "Game Vibes",
+      "omarchy-agent"
+    ]
   },
   "idle": {
     "lock": 300,

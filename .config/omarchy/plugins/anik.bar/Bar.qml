@@ -37,7 +37,7 @@ Item {
   // Anik: omarchy.media runs as this bar's own copy (widgets/AnikMedia.qml).
   readonly property Component anikMediaComponent: Qt.createComponent(Qt.resolvedUrl("widgets/AnikMedia.qml"))
   // Anik: wide text modules that get a soft hover pill instead of a circle.
-  readonly property var hoverPillModules: ["anik.clock", "anik.power"]
+  readonly property var hoverPillModules: ["anik.clock", "anik.power", "omarchy.weather"]
   // Anik: bumped whenever any widget's width changes, so the group dividers
   // (ModuleSlot.divided) are worked out again once neighbours have loaded.
   property int anikWidthRevision: 0
@@ -138,6 +138,9 @@ Item {
   readonly property bool foregroundAnimationEnabled: foregroundAnimationWanted && !consoleFading
   property color background: Commons.Color.bar.background
   readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.35))
+  // Anik: frosted floating islands render on horizontal clear bars; opaque bars
+  // draw solid strip + concentric screen corners instead.
+  readonly property bool showIslands: !root.vertical && root.transparent
   // Anik: full theme palette (colors.toml), shared with the anik.* widgets.
   AnikPalette { id: themePalette }
   property color urgent: themePalette.alert
@@ -2380,6 +2383,9 @@ Item {
 
         WidgetPool { id: horizontalPool }
 
+        Island { target: leftModules }
+        Island { target: rightModules }
+
         CenterModules {
           anchors.fill: parent
           window: barWindow
@@ -2388,6 +2394,7 @@ Item {
         }
 
         LeftModules {
+          id: leftModules
           window: barWindow
           pool: horizontalPool
           anchors.left: parent.left
@@ -2763,6 +2770,27 @@ Item {
     implicitWidth: root.vertical ? root.barSize : beginList.width + beginGap + centerBox.width + endGap + endList.width
     implicitHeight: root.vertical ? beginList.height + centerBox.height + endList.height : root.barSize
 
+    Island {
+      visible: root.showIslands && sections.active && !sections.besideRight && beginList.visible && beginList.width > 0
+      target: beginList
+    }
+    Island {
+      visible: root.showIslands && sections.active && !sections.besideRight && centerBox.visible && centerBox.width > 0
+      target: centerBox
+      emphasis: true
+    }
+    Island {
+      visible: root.showIslands && sections.active && !sections.besideRight && endList.visible && endList.width > 0
+      target: endList
+    }
+    Island {
+      readonly property Item spanStart: beginList.visible && beginList.width > 0 ? beginList : (centerBox.width > 0 ? centerBox : endList)
+      readonly property Item spanEnd: endList.visible && endList.width > 0 ? endList : (centerBox.width > 0 ? centerBox : beginList)
+      visible: root.showIslands && sections.active && sections.besideRight && !!spanStart && spanStart.visible && spanStart.width > 0
+      target: spanStart
+      targetEnd: spanEnd
+    }
+
     ModuleList {
       id: beginList
       keys: sections.active ? root.layoutWidgets.sections.centerBegin : []
@@ -2786,12 +2814,12 @@ Item {
     }
 
     Divider {
-      visible: sections.active && sections.beginGap > 0
+      visible: sections.active && sections.beginGap > 0 && !root.showIslands
       x: centerBox.x - sections.beginGap / 2 - width / 2
       y: Math.round((sections.height - height) / 2)
     }
     Divider {
-      visible: sections.active && sections.endGap > 0
+      visible: sections.active && sections.endGap > 0 && !root.showIslands
       x: centerBox.x + centerBox.width + sections.endGap / 2 - width / 2
       y: Math.round((sections.height - height) / 2)
     }
@@ -3005,6 +3033,31 @@ Item {
   // A layout rather than a Row or Column: sizes drive it, so spacers and a
   // folding dragged widget move their neighbours as they grow and shrink,
   // and it keeps placing a widget folded to nothing where it left.
+  // Anik: frosted floating island behind a horizontal bar group (deep background
+  // > 0.3 alpha so Hyprland's ignore_alpha blur frosts only inside the pill).
+  component Island: Rectangle {
+    property Item target: null
+    property Item targetEnd: target
+    property bool emphasis: false
+    readonly property int pad: Style.space(9)
+    readonly property color wash: Qt.tint(themePalette.deep, Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.14))
+
+    z: -1
+    visible: root.showIslands && !!target && target.visible && target.width > 0
+    x: target ? target.x - pad : 0
+    width: targetEnd ? targetEnd.x + targetEnd.width - x + pad : 0
+    height: Math.max(Style.space(22), parent.height - Style.space(8))
+    anchors.verticalCenter: parent.verticalCenter
+    radius: height / 2
+    color: emphasis
+      ? Qt.rgba(wash.r, wash.g, wash.b, 0.66)
+      : Qt.rgba(themePalette.deep.r, themePalette.deep.g, themePalette.deep.b, 0.58)
+    border.width: 1
+    border.color: emphasis
+      ? Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.38)
+      : Qt.rgba(themePalette.text.r, themePalette.text.g, themePalette.text.b, 0.10)
+  }
+
   // Anik: thin vertical hairline separating groups across the bar.
   component Divider: Item {
     width: Style.space(13)

@@ -1,5 +1,4 @@
-# Anik — morpho. Ink-violet glass, lavender text, violet glow with electric
-# butterfly-blue and orchid highlights.
+# Anik — morpho. Ink-violet glass, lavender text, iridescent morpho cyan-to-orchid highlights.
 mode = "dark"
 
 accent = "#a08ae6"
@@ -18,7 +17,7 @@ dark_foreground = "#6b6590"
 light_foreground = "#d3cdee"
 bright_foreground = "#e6e2f7"
 
-hyprland_active_border = "rgba(a08ae6ee) rgba(7d95f5aa) rgba(c29af0ee) 45deg"
+hyprland_active_border = "rgba(73c6e2ee) rgba(7d95f5ee) rgba(a08ae6ee) rgba(c29af0ee) 45deg"
 hyprland_inactive_border = "rgba(2e284299)"
 
 red = "#e2687f"
