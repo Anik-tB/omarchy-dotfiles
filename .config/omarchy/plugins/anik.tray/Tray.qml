@@ -29,6 +29,7 @@ BarWidget {
   property bool managePopupOpen: false
   property bool trayMenuOpen: false
   property var activeTrayItem: null
+  onActiveTrayItemChanged: if (!activeTrayItem && trayMenuOpen) trayMenuOpen = false
   property var activeTrayAnchor: null
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
@@ -155,8 +156,22 @@ BarWidget {
     trayMenuOpen = false
   }
 
+  function toggleManagePopup() {
+    var nextOpen = !managePopupOpen
+    if (nextOpen) trayMenuOpen = false
+    managePopupOpen = nextOpen
+  }
+
   function openTrayMenu(item, anchorItem, mouse) {
-    if (!item || !item.menu) {
+    if (!item) return
+    // Clicking the tray icon whose menu is already open closes it instead of
+    // reopening it in place (clicks on the bar stay inside PopupCard's focus grab).
+    if (trayMenuOpen && activeTrayItem === item) {
+      close()
+      return
+    }
+    if (!item.menu) {
+      close()
       var point = anchorItem.QsWindow.contentItem.mapFromItem(anchorItem, mouse.x, mouse.y)
       item.display(anchorItem.QsWindow.window, point.x, point.y)
       return
@@ -166,6 +181,7 @@ BarWidget {
     // activeTrayItem.menu, so assigning a new item invalidates the old root's
     // children immediately, before any nested opener referencing them would
     // otherwise get torn down.
+    managePopupOpen = false
     resetTrayMenu()
     activeTrayItem = item
     activeTrayAnchor = anchorItem
@@ -310,7 +326,7 @@ BarWidget {
           // Anik: points the way the drawer will move, turning as it opens.
           textRotation: 180 * root.revealProgress
           onPressed: function(button) {
-            if (button === Qt.RightButton) root.managePopupOpen = !root.managePopupOpen
+            if (button === Qt.RightButton) root.toggleManagePopup()
           }
         }
 
@@ -402,7 +418,7 @@ BarWidget {
           text: root.fixedAtStart ? "\uf054" : "\uf053"
           textRotation: 90 + 180 * root.revealProgress  // Anik
           onPressed: function(button) {
-            if (button === Qt.RightButton) root.managePopupOpen = !root.managePopupOpen
+            if (button === Qt.RightButton) root.toggleManagePopup()
           }
         }
 
@@ -600,7 +616,15 @@ BarWidget {
     // flash, and a resize/reposition if the two have different geometry. Wait
     // for the fade to actually finish. Switching to a different tray item
     // still resets immediately, from openTrayMenu() itself.
-    onVisibleChanged: if (!visible) root.resetTrayMenu()
+    onVisibleChanged: {
+      if (!visible) {
+        root.resetTrayMenu()
+        if (!root.trayMenuOpen) {
+          root.activeTrayItem = null
+          root.activeTrayAnchor = null
+        }
+      }
+    }
     padding: Style.space(8)
     borderColor: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.45)
     contentWidth: trayMenuPopup.fittedContentWidth(Style.space(232))
@@ -902,6 +926,10 @@ BarWidget {
       root.openTrayMenu(trayItemRoot.modelData, trayItemRoot, mouse)
     }
 
+    function hideTooltip() {
+      if (root.bar) root.bar.hideTooltip(trayItemRoot)
+    }
+
     TrayIcon {
       x: Math.round((parent.width - width) / 2)
       y: Math.round((parent.height - height) / 2)
@@ -917,9 +945,10 @@ BarWidget {
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onEntered: if (root.bar) root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
-      onExited: if (root.bar) root.bar.hideTooltip(trayItemRoot)
+      onExited: trayItemRoot.hideTooltip()
       onPressed: function(mouse) {
         if (mouse.button === Qt.RightButton) {
+          trayItemRoot.hideTooltip()
           trayItemRoot.displayMenu(mouse)
           mouse.accepted = true
         }
@@ -927,11 +956,16 @@ BarWidget {
       onClicked: function(mouse) {
         if (mouse.button === Qt.RightButton) {
           mouse.accepted = true
-        } else if (mouse.button === Qt.MiddleButton) {
+          return
+        }
+        trayItemRoot.hideTooltip()
+        if (mouse.button === Qt.MiddleButton) {
+          root.close()
           trayItemRoot.modelData.secondaryActivate()
         } else if (trayItemRoot.modelData.onlyMenu) {
           trayItemRoot.displayMenu(mouse)
         } else {
+          root.close()
           trayItemRoot.modelData.activate()
         }
       }

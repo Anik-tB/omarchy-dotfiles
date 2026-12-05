@@ -4,11 +4,12 @@ import qs.Commons
 import qs.Ui
 import "../anik.bar"
 
-// CPU and RAM usage as compact text ("CPU 12%  RAM 37%"; swap appears only
-// when in use), in tabular figures so nothing jumps. Values turn orange from 70%
-// and red from 90%. Reads /proc in-process via FileView every two seconds (no
-// subprocess spawns). Click opens the system panel (Panel.qml); right click
-// opens (or focuses) btop.
+// CPU usage & temperature and RAM usage as compact text
+// ("CPU 12% · 54°C  RAM 37%"; swap appears only when in use), in tabular
+// figures so nothing jumps. CPU/RAM values turn orange from 70% and red from
+// 90%; CPU temperature turns orange from 70°C and red from 85°C. Reads /proc
+// and hwmon in-process via FileView every two seconds (no subprocess spawns).
+// Click opens the system panel (Panel.qml); right click opens (or focuses) btop.
 BarWidget {
   id: root
   moduleName: "anik.resources"
@@ -46,6 +47,10 @@ BarWidget {
 
   function levelColor(v) {
     return v >= 0.9 ? themePalette.alert : (v >= 0.7 ? themePalette.warn : themePalette.text)
+  }
+
+  function tempColor(t) {
+    return t >= 85 ? themePalette.alert : (t >= 70 ? themePalette.warn : themePalette.text)
   }
 
   visible: !vertical
@@ -141,10 +146,10 @@ BarWidget {
   function sampleNow() {
     statFile.reload()
     memFile.reload()
+    if (tempFile.path !== "") tempFile.reload()
     if (root.opened) {
       if (loadFile.path !== "") loadFile.reload()
       if (uptimeFile.path !== "") uptimeFile.reload()
-      if (tempFile.path !== "") tempFile.reload()
     }
   }
 
@@ -152,7 +157,7 @@ BarWidget {
     id: tempFinder
     running: true
     command: ["sh", "-c", "for h in /sys/class/hwmon/hwmon*; do case $(cat $h/name 2>/dev/null) in coretemp|k10temp|zenpower)"
-      + " echo $h/temp1_input; break;; esac; done"]
+      + " [ -r $h/temp1_input ] && { echo $h/temp1_input; break; };; esac; done"]
     stdout: StdioCollector { onStreamFinished: root.tempPath = String(text).trim() }
   }
 
@@ -190,9 +195,10 @@ BarWidget {
 
   FileView {
     id: tempFile
-    path: root.opened && root.tempPath !== "" ? root.tempPath : ""
+    path: (root.visible || root.opened) && root.tempPath !== "" ? root.tempPath : ""
     watchChanges: false
     printErrors: false
+    onPathChanged: if (path !== "") reload()
     onLoaded: root.parseTemp(text())
   }
 
@@ -247,11 +253,14 @@ BarWidget {
   }
 
   // One stat: dim label, then the value in tabular figures so the numbers
-  // don't shift as they update ("CPU 12%").
+  // don't shift as they update ("CPU 12%"). Optional secondary readout
+  // (e.g. CPU temperature) is separated by a faint middot.
   component Stat: Item {
     id: stat
     property string label: ""
     property real value: 0
+    property string extraText: ""
+    property color extraColor: themePalette.text
     readonly property color level: root.levelColor(value)
     implicitWidth: statRow.implicitWidth
     implicitHeight: statRow.implicitHeight
@@ -282,6 +291,30 @@ BarWidget {
         renderType: Text.NativeRendering
         Behavior on color { ColorAnimation { duration: Style.duration(300) } }
       }
+
+      Text {
+        visible: stat.extraText !== ""
+        anchors.baseline: valueText.baseline
+        text: "·"
+        textFormat: Text.PlainText
+        color: themePalette.faint
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        renderType: Text.NativeRendering
+      }
+
+      Text {
+        visible: stat.extraText !== ""
+        anchors.baseline: valueText.baseline
+        text: stat.extraText
+        textFormat: Text.PlainText
+        color: stat.extraColor
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        font.features: { "tnum": 1 }
+        renderType: Text.NativeRendering
+        Behavior on color { ColorAnimation { duration: Style.duration(300) } }
+      }
     }
   }
 
@@ -290,7 +323,12 @@ BarWidget {
     anchors.centerIn: parent
     spacing: Style.space(12)
 
-    Stat { label: "CPU"; value: root.cpu }
+    Stat {
+      label: "CPU"
+      value: root.cpu
+      extraText: root.temp >= 0 ? Math.round(root.temp) + "°C" : ""
+      extraColor: root.tempColor(root.temp)
+    }
     Stat { label: "RAM"; value: root.ram }
     Stat { label: "SWAP"; value: root.swap; visible: root.swap >= 0.01 }
   }
