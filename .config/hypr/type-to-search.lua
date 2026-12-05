@@ -57,13 +57,42 @@ local cooling = false
 for _, k in ipairs(KEYS) do pcall(hl.unbind, k) end
 
 -- Layers that always take the keyboard, matched by name as a backup in case a
--- Hyprland update renames/removes the `interactivity` field.
-local KEYBOARD_LAYERS = { ["omarchy-menu"] = true }
+-- Hyprland update renames/removes the `keyboard_interactivity` field.
+local KEYBOARD_LAYERS = {
+  ["omarchy-menu"] = true,
+  ["omarchy-dock-apps"] = true,
+  ["omarchy-emojis"] = true,
+  ["omarchy-clipboard"] = true,
+  ["omarchy-image-selector"] = true,
+  ["omarchy-keyboard-panel"] = true,
+  ["omarchy-reminders"] = true,
+  ["omarchy-network-qr"] = true,
+  ["omarchy-polkit"] = true,
+  ["omarchy-fingerprint"] = true,
+  ["omarchy-lock-preview"] = true,
+  ["omarchy-shutdown"] = true,
+  ["omarchy-speed-test"] = true,
+  ["omarchy-disk-speedtest"] = true,
+  ["omarchy-network-speedtest"] = true,
+}
+
+local function layer_interactivity(l)
+  local ok, v = pcall(function() return l.keyboard_interactivity end)
+  if ok and v ~= nil then return tonumber(v) end
+  ok, v = pcall(function() return l.interactivity end)
+  if ok and v ~= nil then return tonumber(v) end
+  return nil
+end
 
 local function interactive_layer_open()
   for _, l in ipairs(hl.get_layers()) do
     if l.mapped ~= false and not is_passive(l.namespace) then
-      if KEYBOARD_LAYERS[l.namespace or ""] or (tonumber(l.interactivity) or 0) > 0 then return true end
+      local kbd = layer_interactivity(l)
+      if kbd ~= nil then
+        if kbd > 0 then return true end
+      elseif KEYBOARD_LAYERS[l.namespace or ""] then
+        return true
+      end
     end
   end
   return false
