@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import qs.Commons
 import qs.Ui
 
@@ -11,6 +12,45 @@ BarIndicator {
   property bool recording: false
   property bool paused: false
   property int elapsed: 0          // seconds actually recorded (pauses excluded)
+
+  readonly property bool listening: recording && !paused && belongsInBlock
+
+  readonly property var captureStreams: {
+    if (!listening || !Pipewire.nodes) return []
+    var nodes = Pipewire.nodes.values
+    var streams = []
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i] && nodes[i].isStream && !nodes[i].isSink) streams.push(nodes[i])
+    }
+    return streams
+  }
+
+  readonly property var recordedMicrophone: {
+    if (!listening || !Pipewire.linkGroups) return null
+    var groups = Pipewire.linkGroups.values
+    for (var i = 0; i < groups.length; i++) {
+      var source = groups[i].source
+      var stream = groups[i].target
+      if (!source || !stream || !isRecorder(stream)) continue
+      if (source.isSink || source.isStream || !source.audio) continue
+      return source
+    }
+    return null
+  }
+
+  property real microphoneLevel: 0
+
+  function isRecorder(node) {
+    var binary = node.properties ? node.properties["application.process.binary"] : ""
+    return binary === "gpu-screen-recorder" || binary === "wf-recorder"
+  }
+
+  function followPeak(peak) {
+    var level = peak > 0 ? Math.max(0, Math.min(1, (60 * Math.log(peak) / Math.LN10 + 45) / 30)) : 0
+    microphoneLevel = level > microphoneLevel ? level : microphoneLevel + (level - microphoneLevel) * 0.15
+  }
+
+  onRecordedMicrophoneChanged: if (!recordedMicrophone) microphoneLevel = 0
 
   readonly property string timeText: {
     const h = Math.floor(elapsed / 3600)
@@ -87,6 +127,28 @@ BarIndicator {
       if (!root.paused) root.elapsed += 1
       if (++ticks % 5 === 0) root.refresh()
     }
+  }
+
+  PwObjectTracker { objects: root.captureStreams }
+
+  PwNodePeakMonitor {
+    node: root.recordedMicrophone
+    enabled: !!root.recordedMicrophone
+    onPeakChanged: root.followPeak(peak)
+  }
+
+  Rectangle {
+    readonly property real size: root.glyphPaintedWidth * (1 + 0.4 * root.microphoneLevel)
+
+    z: -1
+    visible: root.listening && root.microphoneLevel > 0.02
+    width: size
+    height: size
+    radius: size / 2
+    x: (root.width - width) / 2 + root.opticalCenterErrorX
+    y: (root.height - height) / 2 + root.opticalCenterErrorY
+    color: root.foreground
+    opacity: 0.5 * root.microphoneLevel
   }
 
   onPressed: function(button) {

@@ -5,4 +5,4 @@ Description=Pre-load Claude Code binary into page cache
 Type=oneshot
 Nice=19
 IOSchedulingClass=idle
-ExecStart=/bin/sh -c 'cat "$(readlink -f %h/.local/share/mise/installs/claude/latest/claude)" > /dev/null'
+ExecStart=/bin/sh -c 'target=/usr/lib/claude-code/claude; [ -r "$target" ] || target=$(readlink -f %h/.local/share/mise/installs/claude/latest/claude 2>/dev/null || true); [ -r "$target" ] && cat "$target" > /dev/null || true'

@@ -19,11 +19,14 @@ BarWidget {
   readonly property var sourcePlayers: mediaService ? mediaService.sourcePlayers : []
 
   readonly property bool hasMedia: activePlayer !== null && (activePlayer.trackTitle || activePlayer.trackArtist)
+  readonly property bool isPlaying: !!activePlayer && !!activePlayer.isPlaying
   readonly property string playIcon: activePlayer && activePlayer.isPlaying ? "󰏤" : "󰐊"
   readonly property string title: activePlayer ? (activePlayer.trackTitle || "") : ""
   readonly property string artist: activePlayer ? (activePlayer.trackArtist || "") : ""
 
   property bool popupOpen: false
+  readonly property bool acceptsUnderFullscreen: true
+  readonly property bool scrolling: marqueeAnim.running
   Component.onCompleted: syncClickRegistration()
 
   function close() { popupOpen = false }
@@ -32,7 +35,7 @@ BarWidget {
   // Grows in and fades up when something starts playing, and folds away when
   // it stops, instead of popping in and shoving its neighbours.
   property real shown: hasMedia ? 1 : 0
-  Behavior on shown { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+  Behavior on shown { NumberAnimation { duration: Style.duration(260); easing.type: Easing.OutCubic } }
   visible: shown > 0
   implicitWidth: Math.round((row.implicitWidth + Style.space(14)) * shown)
   implicitHeight: barSize
@@ -59,7 +62,7 @@ BarWidget {
         verticalAlignment: Text.AlignVCenter
         text: root.playIcon
         onTextChanged: glyphPop.restart()
-        NumberAnimation { id: glyphPop; target: glyph; property: "scale"; from: 0.6; to: 1; duration: 220; easing.type: Easing.OutBack }
+        NumberAnimation { id: glyphPop; target: glyph; property: "scale"; from: 0.6; to: 1; duration: Style.duration(220); easing.type: Easing.OutBack }
         // paused: translucent like the bar's other secondary marks
         color: activePlayer && activePlayer.isPlaying ? root.bar.barForeground
           : Qt.rgba(root.bar.barForeground.r, root.bar.barForeground.g, root.bar.barForeground.b, 0.62)
@@ -67,7 +70,7 @@ BarWidget {
         font.pixelSize: Style.font.icon
         Behavior on color {
           enabled: !root.bar || root.bar.foregroundAnimationEnabled
-          ColorAnimation { duration: 160 }
+          ColorAnimation { duration: Style.duration(160) }
         }
       }
     }
@@ -108,7 +111,7 @@ BarWidget {
             marquee.x = 0
             if (root.shown > 0) titleFade.restart()
           }
-          NumberAnimation { id: titleFade; target: labelText; property: "opacity"; from: 0; to: 1; duration: 300; easing.type: Easing.OutCubic }
+          NumberAnimation { id: titleFade; target: labelText; property: "opacity"; from: 0; to: 1; duration: Style.duration(300); easing.type: Easing.OutCubic }
           color: root.bar.barForeground
           font.family: root.bar.fontFamily
           font.pixelSize: Style.font.body
@@ -126,14 +129,15 @@ BarWidget {
         }
 
         SequentialAnimation on x {
-          running: labelText.needsScroll && !root.popupOpen && !root.bar.vertical
+          id: marqueeAnim
+          running: labelText.needsScroll && root.isPlaying && root.visible && !!root.bar && !root.bar.barHidden && !root.underFullscreen && !root.bar.sessionLocked && !root.popupOpen && !root.bar.vertical && !Style.reduceMotion
           loops: Animation.Infinite
           onRunningChanged: if (!running) marquee.x = 0
-          PauseAnimation { duration: 2500 }
+          PauseAnimation { duration: Style.duration(2500) }
           NumberAnimation {
             from: 0
             to: -marquee.loopWidth
-            duration: Math.max(4000, marquee.loopWidth * 28)
+            duration: Style.duration(Math.max(4000, marquee.loopWidth * 28))
             easing.type: Easing.Linear
           }
         }
@@ -227,18 +231,24 @@ BarWidget {
           color: Style.normalFillFor(root.bar.foreground, Commons.Color.accent)
           borderSpec: Border.controlSpec("normal", root.bar.foreground, Commons.Color.accent)
 
-          Image {
+          // Decode the art at the size it is drawn, and only while the popup
+          // is visible. The popup is built on every monitor at startup, so
+          // loading art eagerly would fetch, decode, and cache every track
+          // even when the popup is never opened.
+          SizedImage {
+            id: albumArt
             anchors.fill: parent
             anchors.margins: Style.space(2)
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            source: root.activePlayer && root.activePlayer.trackArtUrl ? root.activePlayer.trackArtUrl : ""
-            visible: source !== ""
+            crop: true
+            cache: false
+            url: popup.visible && root.activePlayer && root.activePlayer.trackArtUrl ? root.activePlayer.trackArtUrl : ""
+            visible: String(url) !== ""
           }
 
           Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
-            visible: !root.activePlayer || !root.activePlayer.trackArtUrl
+            visible: albumArt.status !== Image.Ready
             text: "󰝚"
             color: root.bar.foreground
             font.family: root.bar.fontFamily
@@ -252,7 +262,7 @@ BarWidget {
 
           Text {
             textFormat: Text.PlainText
-            text: root.title || "Nothing playing"
+            text: root.title || Commons.I18n.t("media.nothingPlaying")
             color: root.bar.foreground
             font.family: root.bar.fontFamily
             font.pixelSize: Style.font.subtitle
@@ -288,6 +298,10 @@ BarWidget {
       Row {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: Style.space(6)
+        // Transport controls keep previous, play, next in every language,
+        // matching their glyphs; media controls are not mirrored.
+        LayoutMirroring.enabled: false
+        LayoutMirroring.childrenInherit: true
 
         Button {
           iconText: "󰒮"
@@ -342,14 +356,13 @@ BarWidget {
             readonly property var player: modelData
             readonly property bool selected: root.activePlayer && player
               && root.mediaService.playerKey(root.activePlayer) === root.mediaService.playerKey(player)
-            readonly property string sourceTitle: player ? (player.trackTitle || player.identity || player.desktopEntry || "Media source") : "Media source"
+            readonly property string sourceTitle: player ? (player.trackTitle || player.identity || player.desktopEntry || Commons.I18n.t("media.mediaSource")) : Commons.I18n.t("media.mediaSource")
             readonly property string sourceDetail: player && player.trackArtist ? player.trackArtist : (player && player.identity ? player.identity : "")
 
             width: sourceList.width
             height: sourceInner.implicitHeight + Style.space(10)
             radius: Style.spacing.labelGap
             color: selected ? Style.selectedFillFor(root.bar.foreground, Commons.Color.accent) : "transparent"
-            Behavior on color { ColorAnimation { duration: 160 } }
             borderSpec: selected ? Border.controlSpec("normal", root.bar.foreground, Commons.Color.accent) : Border.none()
 
             Row {

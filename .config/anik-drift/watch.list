@@ -17,7 +17,7 @@ anik.power         | ~/.config/omarchy/plugins/anik.power         | shell/plugin
 anik.tray          | ~/.config/omarchy/plugins/anik.tray          | shell/plugins/bar/widgets/Tray.qml shell/plugins/bar/widgets/TrayModel.js shell/plugins/bar/widgets/Tray.manifest.json
 anik.workspaces    | ~/.config/omarchy/plugins/anik.workspaces    | shell/plugins/bar/widgets/Workspaces.qml shell/plugins/bar/widgets/Workspaces.manifest.json
 plugin-api         | ~/.config/omarchy/plugins (all anik.* plugins) | shell/services shell/Commons
-screensaver        | ~/.local/share/anik-screensaver/run (via anik-overrides/bin/omarchy-screensaver) | bin/omarchy-screensaver bin/omarchy-launch-screensaver
+screensaver        | ~/.local/share/anik-screensaver/run (via anik-overrides/bin/omarchy-launch-screensaver) | bin/omarchy-launch-screensaver
 hypr-config        | ~/.config/hypr                               | config/hypr default/hypr/envs.lua
 menu               | ~/.config/omarchy/extensions/omarchy-menu.jsonc | default/omarchy/omarchy-menu.jsonc
 shell-config       | ~/.config/omarchy/shell.json, shell.toml     | config/omarchy

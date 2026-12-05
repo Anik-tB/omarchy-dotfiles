@@ -6,8 +6,7 @@
   "author": "Omarchy",
   "description": "App dock shown on floating workspaces",
   "kinds": [
-    "service",
-    "menu"
+    "service"
   ],
   "entryPoints": {
     "service": "Dock.qml"

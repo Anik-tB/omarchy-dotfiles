@@ -81,7 +81,6 @@ Panel {
   }
 
   property var sinkAvailability: ({})
-  property bool sinkAvailabilityLoaded: false
   property var sourceAvailability: ({})
 
   // Active port per sink name: { desc: "Headphones", type: "Headphones", count: 3 }.
@@ -144,19 +143,8 @@ Panel {
   property var cachedAudioSinks: []
   property var cachedAudioSources: []
 
-  readonly property var rawAudioSinks: {
-    var list = []
-    for (var i = 0; i < candidateSinks.length; i++)
-      if (sinkAvailable(candidateSinks[i])) list.push(candidateSinks[i])
-    if (sink && list.indexOf(sink) < 0) list.unshift(sink)
-    return list
-  }
-
-  readonly property var rawAudioSources: {
-    var list = candidateSources.slice()
-    if (source && list.indexOf(source) < 0) list.unshift(source)
-    return list
-  }
+  readonly property var rawAudioSinks: Model.availableDevices(candidateSinks, sinkAvailability, sink)
+  readonly property var rawAudioSources: Model.availableDevices(candidateSources, sourceAvailability, source)
 
   readonly property var audioSinks: rawAudioSinks.length > 0 ? rawAudioSinks : cachedAudioSinks
   readonly property var audioSources: rawAudioSources.length > 0 ? rawAudioSources : cachedAudioSources
@@ -227,10 +215,12 @@ Panel {
 
   function resolveVolumeSink() {
     volumeSinkGeneration++
-    // A hardware output is its own volume sink, as omarchy-audio-output-sink
-    // reports without looking further, so only a DSP sink needs the script.
-    if (sink && String(sink.name).indexOf("alsa_output.") === 0) {
-      volumeSinkName = String(sink.name)
+    // A hardware output (ALSA or Bluetooth) is its own volume sink, as
+    // omarchy-audio-output-sink reports without looking further, so only a DSP
+    // sink needs the script.
+    var name = sink ? String(sink.name) : ""
+    if (name.indexOf("alsa_output.") === 0 || name.indexOf("bluez_output.") === 0) {
+      volumeSinkName = name
       return
     }
     if (volumeSinkProc.running) {
@@ -544,9 +534,8 @@ Panel {
     return inputMuted ? "󰍭" : "󰍬"
   }
 
-  // Playful mood-name for a given output volume. Mirrors the brightness
-  // panel's brightnessName ladder; bands are wide enough that small
-  // tweaks don't rename the room you're in.
+  // Playful mood-name for a given output volume; bands are wide enough
+  // that small tweaks don't rename the room you're in.
   function outputVolumeName(volume, muted) {
     return Model.outputVolumeName(volume, muted, Commons.I18n.t)
   }
@@ -623,16 +612,6 @@ Panel {
     }
   }
 
-  function sinkAvailable(node) {
-    if (!node || !node.name || !sinkAvailabilityLoaded) return true
-    var name = String(node.name)
-    return sinkAvailability[name] !== false
-  }
-
-  function updateSinkAvailability(raw) {
-    sinkAvailability = Model.parseSinkAvailability(raw)
-    sinkAvailabilityLoaded = true
-  }
 
   function friendlyDeviceLabel(text) {
     return Model.friendlyDeviceLabel(text)
@@ -745,15 +724,6 @@ Panel {
   }
 
   Process {
-    id: sinkAvailabilityProc
-    command: ["omarchy-audio-sink-availability"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root.updateSinkAvailability(text)
-    }
-  }
-
-  Process {
     id: sinkPortsProc
     command: ["pactl", "-f", "json", "list", "sinks"]
     stdout: StdioCollector {
@@ -763,11 +733,11 @@ Panel {
   }
 
   // Event-driven: jack plug/unplug fires sink/card change events. Idle cost is
-  // a blocked pactl. Restarted if it ever exits (e.g. PipeWire restart).
+  // a blocked pactl pinned to shell lifetime via pdeathsig.
   Process {
     id: portWatchProc
     running: true
-    command: ["pactl", "subscribe"]
+    command: ["setpriv", "--pdeathsig", "TERM", "pactl", "subscribe"]
     stdout: SplitParser {
       onRead: function(line) {
         if (line.indexOf(" sink #") !== -1 || line.indexOf(" card #") !== -1) portRefreshTimer.restart()
@@ -788,6 +758,14 @@ Panel {
     onTriggered: { root.refreshSinkPorts(); portWatchProc.running = true }
   }
 
+  Process {
+    id: sinkAvailabilityProc
+    command: ["omarchy-audio-sink-availability"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.sinkAvailability = Model.parseSinkAvailability(text)
+    }
+  }
 
   Process {
     id: sourceAvailabilityProc
@@ -967,7 +945,7 @@ Panel {
             Column {
               id: heroLabels
               anchors.left: heroIcon.right
-              anchors.leftMargin: Style.space(14)
+              anchors.leftMargin: Style.heroTitleInset(heroIcon.width)
               anchors.right: parent.right
               anchors.rightMargin: powerSwitch.width + Style.space(12)
               anchors.verticalCenter: parent.verticalCenter
@@ -1167,9 +1145,12 @@ Panel {
                   onRightClicked: root.toggleInputMute()
                 }
 
+                // Inset like the slider's track, so the meter starts and
+                // ends where the track does rather than under the knob's overhang.
                 Rectangle {
                   visible: root.inputLevelShown
-                  width: parent.width
+                  x: inputSlider.knobSize / 2
+                  width: parent.width - inputSlider.knobSize
                   height: Math.max(Style.space(5), Style.spacing.xs)
                   color: Util.alpha(root.bar.foreground, 0.18)
                   opacity: root.inputMuted ? 0.35 : 1.0
@@ -1276,7 +1257,7 @@ Panel {
         textFormat: Text.PlainText
         text: root.sinkGlyph(sinkRow.node)
         color: sinkRow.isActive ? Commons.Color.accent : root.bar.foreground
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: Style.duration(160) } }
         font.family: root.bar.fontFamily
         font.pixelSize: Style.font.title
         width: Style.space(22)
@@ -1359,7 +1340,7 @@ Panel {
         textFormat: Text.PlainText
         text: root.sourceGlyph(sourceRow.node)
         color: sourceRow.isActive ? Commons.Color.accent : root.bar.foreground
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { ColorAnimation { duration: Style.duration(160) } }
         font.family: root.bar.fontFamily
         font.pixelSize: Style.font.title
         width: Style.space(22)
