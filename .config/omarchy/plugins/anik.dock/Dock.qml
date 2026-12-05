@@ -16,9 +16,55 @@ Item {
   property var shell: null
   property var manifest: null
 
-  readonly property var appLibrary: shell ? shell.appLibrary : null
-  readonly property var dockConfig: shell && shell.shellConfig && shell.shellConfig.dock ? shell.shellConfig.dock : ({})
-  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock ? shell.defaultsConfig.dock : ({})
+  property var fileUserDockConfig: null
+  property var fileDefaultDockConfig: ({})
+
+  function parseDockSection(raw) {
+    var text = String(raw || "").trim()
+    if (!text) return null
+    try {
+      var parsed = JSON.parse(text)
+      if (!Util.isPlainObject(parsed) || parsed.version !== 1) return null
+      return Util.isPlainObject(parsed.dock) ? parsed.dock : ({})
+    } catch (e) {
+      return null
+    }
+  }
+
+  FileView {
+    path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/omarchy/shell.json"
+    watchChanges: true
+    preload: true
+    printErrors: false
+    onLoaded: root.fileUserDockConfig = root.parseDockSection(text())
+    onFileChanged: reload()
+    onLoadFailed: root.fileUserDockConfig = null
+  }
+
+  FileView {
+    path: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy") + "/config/omarchy/shell.json"
+    watchChanges: true
+    preload: true
+    printErrors: false
+    onLoaded: root.fileDefaultDockConfig = root.parseDockSection(text()) || ({})
+    onFileChanged: reload()
+    onLoadFailed: root.fileDefaultDockConfig = ({})
+  }
+
+  LocalAppLibrary {
+    id: localAppLibrary
+    shell: root.shell
+  }
+
+  // Anik: under Omarchy 4.6's PluginShellApi, cloned dock services do not
+  // receive shell.appLibrary, shellConfig.dock, or defaultsConfig.dock.
+  readonly property var appLibrary: shell && shell.appLibrary && typeof shell.appLibrary.refreshVersions === "function"
+    ? shell.appLibrary : localAppLibrary
+  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock
+    ? shell.defaultsConfig.dock : root.fileDefaultDockConfig
+  readonly property var dockConfig: shell && shell.shellConfig && shell.shellConfig.dock
+    ? shell.shellConfig.dock
+    : (root.fileUserDockConfig !== null ? root.fileUserDockConfig : root.defaultDockConfig)
   readonly property string position: DockModel.normalizePosition(dockConfig.position)
   readonly property bool vertical: DockModel.isVertical(position)
   readonly property string visibility: DockModel.normalizeVisibility(dockConfig.visibility, dockConfig.autohide)
