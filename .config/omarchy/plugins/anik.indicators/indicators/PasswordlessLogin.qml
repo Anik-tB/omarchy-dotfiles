@@ -3,9 +3,12 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../../anik.bar"
 
 BarIndicator {
   id: root
+
+  AnikPalette { id: themePalette }
 
   property bool granted: false
   property bool refreshPending: false
@@ -14,7 +17,7 @@ BarIndicator {
   activeText: ""
   activeTooltipText: I18n.t("bar.disablePasswordlessLogin")
   useActiveColor: true
-  activeColor: Commons.Color.urgent
+  activeColor: themePalette.barRose
   revealWhenInactive: false
 
   function refresh() {

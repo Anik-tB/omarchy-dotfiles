@@ -28,10 +28,10 @@
           "showPercentage": true
         },
         {
-          "id": "omarchy.weather"
+          "id": "anik.weather"
         },
         {
-          "id": "omarchy.system-update"
+          "id": "anik.system-update"
         }
       ],
       "left": [
@@ -47,7 +47,7 @@
           "id": "anik.tray"
         },
         {
-          "id": "omarchy.keyboard-layout"
+          "id": "anik.keyboard-layout"
         },
         {
           "id": "anik.agents"
@@ -59,7 +59,7 @@
           "id": "anik.audio"
         },
         {
-          "id": "omarchy.microphone"
+          "id": "anik.microphone"
         },
         {
           "id": "anik.network"

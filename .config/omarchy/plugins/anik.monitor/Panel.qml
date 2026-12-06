@@ -6,9 +6,11 @@ import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
 import "Model.js" as Model
+import "../anik.bar"
 
 Panel {
   id: root
+  AnikPalette { id: themePalette }
   moduleName: "omarchy.monitor"
   ipcTarget: "omarchy.monitor"
   manageIpc: false
@@ -849,6 +851,7 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
+    foreground: themePalette.barText
     text: Quickshell.screens.length > 1 ? "󰍺" : "󰍹"
     onPressed: function(b) { root.toggle() }
     onWheelMoved: function(delta) {

@@ -46,11 +46,11 @@ BarWidget {
   }
 
   function levelColor(v) {
-    return v >= 0.9 ? themePalette.alert : (v >= 0.7 ? themePalette.warn : themePalette.text)
+    return v >= 0.9 ? themePalette.barRose : (v >= 0.7 ? themePalette.barCoral : themePalette.barCpu)
   }
 
   function tempColor(t) {
-    return t >= 85 ? themePalette.alert : (t >= 70 ? themePalette.warn : themePalette.text)
+    return t >= 85 ? themePalette.barRose : (t >= 70 ? themePalette.barCoral : themePalette.barTemp)
   }
 
   visible: !vertical
@@ -247,8 +247,8 @@ BarWidget {
     height: Math.min(parent.height - Style.space(8), Style.space(28))
     radius: height / 2
     color: root.opened
-      ? Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.10)
-      : Qt.rgba(1, 1, 1, hover.hovered ? 0.06 : 0)
+      ? Qt.rgba(themePalette.barActive.r, themePalette.barActive.g, themePalette.barActive.b, 0.14)
+      : Qt.rgba(themePalette.barActive.r, themePalette.barActive.g, themePalette.barActive.b, hover.hovered ? 0.10 : 0)
     Behavior on color { ColorAnimation { duration: Style.duration(140) } }
   }
 
@@ -259,8 +259,10 @@ BarWidget {
     id: stat
     property string label: ""
     property real value: 0
+    property color labelColor: themePalette.barSoft
+    property color valueColor: themePalette.barCpu
     property string extraText: ""
-    property color extraColor: themePalette.text
+    property color extraColor: themePalette.barTemp
     readonly property color level: root.levelColor(value)
     implicitWidth: statRow.implicitWidth
     implicitHeight: statRow.implicitHeight
@@ -274,7 +276,7 @@ BarWidget {
         anchors.baseline: valueText.baseline
         text: stat.label
         textFormat: Text.PlainText
-        color: themePalette.soft
+        color: stat.labelColor
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
         renderType: Text.NativeRendering
@@ -284,7 +286,7 @@ BarWidget {
         id: valueText
         text: Math.round(stat.value * 100) + "%"
         textFormat: Text.PlainText
-        color: stat.value >= 0.7 ? stat.level : themePalette.text
+        color: stat.value >= 0.7 ? stat.level : stat.valueColor
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
         font.features: { "tnum": 1 }
@@ -297,7 +299,7 @@ BarWidget {
         anchors.baseline: valueText.baseline
         text: "·"
         textFormat: Text.PlainText
-        color: themePalette.faint
+        color: themePalette.barFaint
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
         renderType: Text.NativeRendering
@@ -326,11 +328,24 @@ BarWidget {
     Stat {
       label: "CPU"
       value: root.cpu
+      labelColor: themePalette.barSoft
+      valueColor: themePalette.barCpu
       extraText: root.temp >= 0 ? Math.round(root.temp) + "°C" : ""
       extraColor: root.tempColor(root.temp)
     }
-    Stat { label: "RAM"; value: root.ram }
-    Stat { label: "SWAP"; value: root.swap; visible: root.swap >= 0.01 }
+    Stat {
+      label: "RAM"
+      value: root.ram
+      labelColor: themePalette.barSoft
+      valueColor: themePalette.barRam
+    }
+    Stat {
+      label: "SWAP"
+      value: root.swap
+      labelColor: themePalette.barSoft
+      valueColor: themePalette.barClock
+      visible: root.swap >= 0.01
+    }
   }
 
   function triggerPress(button) {

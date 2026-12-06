@@ -1,10 +1,14 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
+import "../anik.bar"
 
 BarWidget {
   id: root
   moduleName: "omarchy.indicators"
+
+  AnikPalette { id: themePalette }
 
   // Anik: Dictation kept (Omarchy 4.5 dropped it; voxtype is used here).
   readonly property var defaultIndicatorEntries: [ "Dictation", "PasswordlessSudo", "PasswordlessLogin", "ScreenRecording", "RemoteSession", "Reminder", "NightLight", "Dnd", "StayAwake" ]
@@ -250,7 +254,8 @@ BarWidget {
     id: horizontalIndicatorsTree
 
     Item {
-      implicitWidth: activeHorizontalBlock.implicitWidth + inactiveHorizontalArea.implicitWidth
+      readonly property int leadPad: root.fixedAtStart && (activeHorizontalBlock.implicitWidth > 0 || inactiveHorizontalArea.implicitWidth > 0) ? Style.space(4) : 0
+      implicitWidth: leadPad + activeHorizontalBlock.implicitWidth + inactiveHorizontalArea.implicitWidth
       implicitHeight: Math.max(activeHorizontalBlock.implicitHeight, inactiveHorizontalArea.implicitHeight)
       width: implicitWidth
       height: implicitHeight
@@ -263,7 +268,7 @@ BarWidget {
         id: inactiveHorizontalArea
         readonly property bool hasInactive: inactiveHorizontalBlock.implicitWidth > 0
 
-        x: root.fixedAtStart ? activeHorizontalBlock.width : 0
+        x: leadPad + (root.fixedAtStart ? activeHorizontalBlock.width : 0)
         // Anik: collapsed, it keeps a small hover target with a faint dot, so
         // pointing at that spot (and only there) opens the row.
         implicitWidth: !hasInactive
@@ -282,8 +287,8 @@ BarWidget {
           width: Style.space(4)
           height: width
           radius: width / 2
-          color: root.bar && root.bar.foreground ? root.bar.foreground : "white"
-          opacity: inactiveHorizontalArea.hasInactive && !root.revealInactiveIndicators ? 0.4 : 0
+          color: themePalette.barFaint
+          opacity: inactiveHorizontalArea.hasInactive && !root.revealInactiveIndicators ? 1 : 0
           Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
         }
 
@@ -302,7 +307,7 @@ BarWidget {
 
       ActiveIndicatorBlock {
         id: activeHorizontalBlock
-        x: root.fixedAtStart ? 0 : inactiveHorizontalArea.width
+        x: leadPad + (root.fixedAtStart ? 0 : inactiveHorizontalArea.width)
         indicatorsModule: root
         indicatorModel: activeIndicatorModel
         horizontal: true
@@ -521,8 +526,8 @@ BarWidget {
       width: hostBar && indicatorSlot.width > hostBarSize ? indicatorSlot.width - Style.space(2) : Math.min(indicatorSlot.width, dot)
       height: Math.min(dot, indicatorSlot.height)
       radius: height / 2
-      color: hostBar && hostBar.foreground ? hostBar.foreground : "white"
-      opacity: indicatorHover.hovered && indicatorSlot.width > 0 ? 0.1 : 0
+      color: themePalette.barActive
+      opacity: indicatorHover.hovered && indicatorSlot.width > 0 ? 0.16 : 0
       Behavior on opacity { NumberAnimation { duration: Style.duration(150) } }
     }
 

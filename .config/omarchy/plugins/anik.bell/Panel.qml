@@ -181,7 +181,7 @@ Panel {
             font.family: "Adwaita Sans"
             font.pixelSize: Style.font.heading
             font.weight: Font.Bold
-            color: themePalette.textBright
+            color: themePalette.panelText
           }
 
           PillButton {
@@ -222,16 +222,16 @@ Panel {
               width: Style.space(52)
               height: width
               radius: width / 2
-              color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.08)
+              color: Qt.rgba(themePalette.panelAccent.r, themePalette.panelAccent.g, themePalette.panelAccent.b, 0.08)
               border.width: 1
-              border.color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.18)
+              border.color: Qt.rgba(themePalette.panelAccent.r, themePalette.panelAccent.g, themePalette.panelAccent.b, 0.18)
 
               Text {
                 anchors.centerIn: parent
                 text: root.dnd ? "󰂛" : "󰂜"
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.display
-                color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.75)
+                color: Qt.rgba(themePalette.panelAccent.r, themePalette.panelAccent.g, themePalette.panelAccent.b, 0.75)
               }
             }
 
@@ -244,7 +244,7 @@ Panel {
               font.family: "Adwaita Sans"
               font.pixelSize: Style.font.subtitle
               font.weight: Font.DemiBold
-              color: themePalette.text
+              color: themePalette.panelText
             }
 
             Text {
@@ -253,7 +253,7 @@ Panel {
               textFormat: Text.PlainText
               font.family: "Adwaita Sans"
               font.pixelSize: Style.font.bodySmall
-              color: Qt.rgba(themePalette.text.r, themePalette.text.g, themePalette.text.b, 0.5)
+              color: Qt.rgba(themePalette.panelText.r, themePalette.panelText.g, themePalette.panelText.b, 0.5)
             }
           }
         }
@@ -377,11 +377,11 @@ Panel {
     implicitHeight: Style.space(26)
     radius: height / 2
     color: highlighted
-      ? Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, pillArea.containsMouse ? 0.30 : 0.20)
+      ? Qt.rgba(themePalette.panelAccent.r, themePalette.panelAccent.g, themePalette.panelAccent.b, pillArea.containsMouse ? 0.30 : 0.20)
       : Qt.rgba(1, 1, 1, pillArea.containsMouse ? 0.12 : 0.06)
     border.width: 1
     border.color: highlighted
-      ? Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.45)
+      ? Qt.rgba(themePalette.panelAccent.r, themePalette.panelAccent.g, themePalette.panelAccent.b, 0.45)
       : Qt.rgba(1, 1, 1, 0.10)
     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -392,7 +392,7 @@ Panel {
       textFormat: Text.PlainText
       font.family: root.bar ? root.bar.fontFamily : Style.font.family
       font.pixelSize: Style.font.bodySmall
-      color: pill.highlighted ? themePalette.accent : themePalette.text
+      color: pill.highlighted ? themePalette.panelAccent : themePalette.panelText
     }
 
     MouseArea {

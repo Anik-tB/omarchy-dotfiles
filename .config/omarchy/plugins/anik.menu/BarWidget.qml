@@ -1,9 +1,12 @@
 import QtQuick
 import qs.Ui
+import "../anik.bar"
 
 BarWidget {
   id: root
   moduleName: "omarchy.menu"
+
+  AnikPalette { id: themePalette }
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -12,6 +15,7 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
+    foreground: themePalette.barText
     text: "\ue900"
     fontFamily: "omarchy"
     onPressed: function(button) {

@@ -271,14 +271,14 @@ BarWidget {
   implicitWidth: ids.length * cell
   implicitHeight: barSize
 
-  // sliding underline beneath the active workspace
+  // sliding solid active-violet underline beneath the active workspace
   Rectangle {
     visible: root.activeIndex >= 0
-    width: Math.round(root.cell * 0.55); height: Style.space(2); radius: height / 2
+    width: Math.round(root.cell * 0.58); height: Style.space(2); radius: height / 2
     // just inside the pill's lower edge (pill height = bar height - 10 units)
     y: Math.round(parent.height / 2 + (root.barSize - Style.space(10)) / 2 - Style.space(5))
     x: root.activeIndex * root.cell + (root.cell - width) / 2
-    color: themePalette.accent
+    color: themePalette.wsActive
     Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
   }
 
@@ -326,7 +326,7 @@ BarWidget {
           textFormat: Text.PlainText
           renderType: Text.NativeRendering // like the bar's own labels: no colour fringes
           text: ws.slot === root.slots ? "0" : String(ws.slot)
-          color: themePalette.accent
+          color: themePalette.wsActive
           font.family: root.bar ? root.bar.fontFamily : Style.font.family
           font.pixelSize: Style.font.body
         }
@@ -337,10 +337,10 @@ BarWidget {
           scale: ws.focused ? 0.3 : (wsHover.hovered ? 1.35 : 1)
           visible: opacity > 0
           width: ws.occupied ? Style.space(6) : Style.space(4); height: width; radius: width / 2
-          // Anik: occupied inactive dots glow in the accent hue; empty ones stay subtle.
+          // Lavender-slate inactive dots; crisp primary text on hover.
           color: wsHover.hovered
-            ? themePalette.textBright
-            : (ws.occupied ? Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.82) : themePalette.faint)
+            ? themePalette.barText
+            : (ws.occupied ? themePalette.wsInactive : themePalette.barFaint)
           Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
           Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
           Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }

@@ -109,6 +109,7 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
+    foreground: themePalette.barText
     text: root.dnd ? "󰂛" : (root.unread ? "󰂚" : "󰂜")
     dimmed: root.dnd
     tooltipText: ""
@@ -132,9 +133,9 @@ BarWidget {
     width: Style.space(6)
     height: width
     radius: width / 2
-    color: themePalette.accent
+    color: themePalette.barActive
     border.width: 1
-    border.color: themePalette.background
+    border.color: Qt.rgba(themePalette.barBackground.r, themePalette.barBackground.g, themePalette.barBackground.b, 1)
     x: parent.width / 2 + Style.space(3)
     y: parent.height / 2 - Style.space(8)
   }

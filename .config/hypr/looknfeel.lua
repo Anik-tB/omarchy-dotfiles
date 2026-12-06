@@ -13,17 +13,16 @@ hl.config({
         gaps_out = 4,
         border_size = 2,
         resize_on_border = true,
-        -- Iridescent Morpho gradient: cyan → butterfly blue → violet → orchid,
-        -- matching shell popups, launcher, and notification borders.
+        -- The theme's full-strength gradient: violet → butterfly blue → orchid,
+        -- matching the bar, popups and notification borders.
         col = {
-            active_border = { colors = { "rgba(73c6e2ee)", "rgba(7d95f5ee)", "rgba(a08ae6ee)", "rgba(c29af0ee)" }, angle = 45 },
-            inactive_border = { colors = { "rgba(2e284299)" } },
+            active_border = { colors = { "rgba(a08ae6ee)", "rgba(7d95f5ee)", "rgba(c29af0ee)" }, angle = 45 },
         },
         -- layout = "scrolling",
     },
 
     decoration = {
-        rounding = 10,
+        --rounding = 12,
 
         dim_inactive = false,
         dim_strength = 0.06,

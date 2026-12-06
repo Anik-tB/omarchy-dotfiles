@@ -5,9 +5,18 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
+import "../anik.bar"
 
 Panel {
   id: root
+  AnikPalette { id: themePalette }
+  readonly property color barBatteryColor: !root.discharging
+    ? themePalette.barBattery
+    : (root.batteryFraction <= 0.15
+        ? themePalette.barRose
+        : (root.batteryFraction <= 0.25
+            ? themePalette.barGold
+            : themePalette.barBattery))
   // Bar overlay falls back to the slot root for the hand cursor (button is offset 1px).
   function triggerPress(b) { button.triggerPress(b) }
   moduleName: "omarchy.power"
@@ -458,6 +467,7 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
+    foreground: root.barBatteryColor
     text: root.batteryIcon()
     labelText: root.showPercentage && !vertical ? Commons.I18n.formatNumber(Math.round(root.batteryFraction * 100)) + "%" : ""
     tooltipText: ""

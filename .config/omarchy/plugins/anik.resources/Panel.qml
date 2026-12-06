@@ -86,8 +86,8 @@ Panel {
     return "up " + (d > 0 ? d + "d " : "") + (d > 0 || h > 0 ? h + "h " : "") + m + "m"
   }
 
-  function dim(a) { return Qt.rgba(themePalette.text.r, themePalette.text.g, themePalette.text.b, a) }
-  function accent(a) { return Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, a) }
+  function dim(a) { return Qt.rgba(themePalette.panelText.r, themePalette.panelText.g, themePalette.panelText.b, a) }
+  function accent(a) { return Qt.rgba(themePalette.panelAccent.r, themePalette.panelAccent.g, themePalette.panelAccent.b, a) }
 
   function applyProcList(entries, memTotal) {
     if (!entries || entries.length === 0) return
@@ -247,7 +247,7 @@ Panel {
                 font.family: "Adwaita Sans"
                 font.pixelSize: Style.font.heading
                 font.weight: Font.Bold
-                color: themePalette.textBright
+                color: themePalette.panelText
               }
 
               Row {
@@ -256,7 +256,7 @@ Panel {
                 Rectangle {
                   anchors.verticalCenter: parent.verticalCenter
                   width: Style.space(6); height: width; radius: width / 2
-                  color: themePalette.accent
+                  color: themePalette.panelAccent
                 }
 
                 Text {
@@ -335,8 +335,8 @@ Panel {
                       anchors.bottom: parent.bottom
                       radius: Math.max(2, parent.radius - 1)
                       height: Math.max(Style.space(3), parent.height * Math.min(1, usage))
-                      color: usage >= 0.9 ? themePalette.alert
-                        : (usage >= 0.7 ? themePalette.warn
+                      color: usage >= 0.9 ? themePalette.barRose
+                        : (usage >= 0.7 ? themePalette.barCoral
                         : root.accent(0.45 + 0.55 * Math.min(1, usage * 1.5)))
                       Behavior on height { NumberAnimation { duration: Style.duration(220); easing.type: Easing.OutCubic } }
                     }
@@ -415,7 +415,7 @@ Panel {
                 Caption { Layout.fillWidth: true; text: "Swap" }
                 Caption {
                   text: root.stats ? root.gib(root.stats.swapUsed) + " / " + root.gib(root.stats.swapTotal) + " GiB" : ""
-                  color: memTile.swapActive ? themePalette.text : root.dim(0.55)
+                  color: memTile.swapActive ? themePalette.panelText : root.dim(0.55)
                 }
               }
 
@@ -431,7 +431,7 @@ Panel {
                   height: parent.height
                   radius: parent.radius
                   width: Math.max(v > 0 ? height : 0, parent.width * Math.min(1, v))
-                  color: v >= 0.7 ? themePalette.warn : root.accent(0.8)
+                  color: v >= 0.7 ? themePalette.barCoral : root.accent(0.8)
                 }
               }
             }
@@ -533,7 +533,7 @@ Panel {
                           font.family: "Adwaita Sans"
                           font.pixelSize: Style.font.bodySmall
                           font.weight: Font.DemiBold
-                          color: procRow.index === 0 ? themePalette.accent : root.dim(0.75)
+                          color: procRow.index === 0 ? themePalette.panelAccent : root.dim(0.75)
                         }
                       }
 
@@ -544,7 +544,7 @@ Panel {
                         elide: Text.ElideRight
                         font.family: root.fontFamily
                         font.pixelSize: Style.font.body
-                        color: procRow.pid > 0 ? themePalette.textBright : root.dim(0.4)
+                        color: procRow.pid > 0 ? themePalette.panelText : root.dim(0.4)
                       }
 
                       Rectangle {
@@ -557,7 +557,7 @@ Panel {
                           height: parent.height
                           radius: parent.radius
                           width: procRow.share > 0 ? Math.max(height, parent.width * procRow.share) : 0
-                          color: procRow.cpu >= 25 ? themePalette.warn : root.accent(0.85)
+                          color: procRow.cpu >= 25 ? themePalette.barCoral : root.accent(0.85)
                         }
                       }
 
@@ -569,7 +569,7 @@ Panel {
                         font.family: root.fontFamily
                         font.pixelSize: Style.font.body
                         font.features: { "tnum": 1 }
-                        color: procRow.cpu >= 25 ? themePalette.warn : (root.sortBy === "cpu" ? themePalette.textBright : root.dim(0.65))
+                        color: procRow.cpu >= 25 ? themePalette.barCoral : (root.sortBy === "cpu" ? themePalette.panelText : root.dim(0.65))
                       }
 
                       Text {
@@ -580,7 +580,7 @@ Panel {
                         font.family: root.fontFamily
                         font.pixelSize: Style.font.body
                         font.features: { "tnum": 1 }
-                        color: root.sortBy === "mem" ? themePalette.textBright : root.dim(0.58)
+                        color: root.sortBy === "mem" ? themePalette.panelText : root.dim(0.58)
                       }
                     }
                   }
@@ -639,7 +639,7 @@ Panel {
     property int asideHot: 0
     property string subNote: ""
     default property alias tileContent: extra.data
-    readonly property color level: value >= 0.9 ? themePalette.alert : (value >= 0.7 ? themePalette.warn : themePalette.accent)
+    readonly property color level: value >= 0.9 ? themePalette.barRose : (value >= 0.7 ? themePalette.barCoral : themePalette.panelAccent)
 
     Column {
       width: parent.width
@@ -704,9 +704,9 @@ Panel {
           implicitHeight: Style.space(20)
           radius: height / 2
           color: tile.asideHot === 2
-            ? Qt.rgba(themePalette.alert.r, themePalette.alert.g, themePalette.alert.b, 0.18)
+            ? Qt.rgba(themePalette.barRose.r, themePalette.barRose.g, themePalette.barRose.b, 0.18)
             : (tile.asideHot === 1
-              ? Qt.rgba(themePalette.warn.r, themePalette.warn.g, themePalette.warn.b, 0.16)
+              ? Qt.rgba(themePalette.barCoral.r, themePalette.barCoral.g, themePalette.barCoral.b, 0.16)
               : Qt.rgba(1, 1, 1, 0.06))
 
           Text {
@@ -717,8 +717,8 @@ Panel {
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             font.features: { "tnum": 1 }
-            color: tile.asideHot === 2 ? themePalette.alert
-              : (tile.asideHot === 1 ? themePalette.warn : root.dim(0.72))
+            color: tile.asideHot === 2 ? themePalette.barRose
+              : (tile.asideHot === 1 ? themePalette.barCoral : root.dim(0.72))
           }
         }
       }
@@ -737,7 +737,7 @@ Panel {
             font.pixelSize: Style.font.display
             font.weight: Font.Bold
             font.features: { "tnum": 1 }
-            color: tile.value >= 0.7 ? tile.level : themePalette.textBright
+            color: tile.value >= 0.7 ? tile.level : themePalette.panelText
             Behavior on color { ColorAnimation { duration: Style.duration(250) } }
           }
           Text {
@@ -779,7 +779,7 @@ Panel {
     id: graph
     property bool active: false
     property var points: []
-    property color stroke: themePalette.accent
+    property color stroke: themePalette.panelAccent
     height: Style.space(42)
 
     readonly property var geometry: {
@@ -889,7 +889,7 @@ Panel {
       font.pixelSize: Style.font.caption
       font.weight: Font.DemiBold
       font.letterSpacing: 1.2
-      color: sortHead.active ? themePalette.accent : (sortArea.containsMouse ? themePalette.text : root.dim(0.45))
+      color: sortHead.active ? themePalette.panelAccent : (sortArea.containsMouse ? themePalette.panelText : root.dim(0.45))
     }
 
     Rectangle {
@@ -899,7 +899,7 @@ Panel {
       width: Style.space(22)
       height: 1.5
       radius: 1
-      color: themePalette.accent
+      color: themePalette.panelAccent
     }
 
     MouseArea {
@@ -912,7 +912,7 @@ Panel {
   }
 
   component Legend: Row {
-    property color swatch: themePalette.accent
+    property color swatch: themePalette.panelAccent
     property string label: ""
     property string amount: ""
     spacing: Style.space(5)
@@ -935,7 +935,7 @@ Panel {
       font.family: root.fontFamily
       font.pixelSize: Style.font.caption
       font.features: { "tnum": 1 }
-      color: themePalette.text
+      color: themePalette.panelText
     }
   }
 
@@ -966,7 +966,7 @@ Panel {
         textFormat: Text.PlainText
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
-        color: ghostArea.containsMouse ? themePalette.accent : root.dim(0.75)
+        color: ghostArea.containsMouse ? themePalette.panelAccent : root.dim(0.75)
       }
       Text {
         anchors.verticalCenter: parent.verticalCenter
@@ -974,7 +974,7 @@ Panel {
         textFormat: Text.PlainText
         font.family: root.fontFamily
         font.pixelSize: Style.font.bodySmall
-        color: ghostArea.containsMouse ? themePalette.accent : themePalette.text
+        color: ghostArea.containsMouse ? themePalette.panelAccent : themePalette.panelText
       }
     }
 

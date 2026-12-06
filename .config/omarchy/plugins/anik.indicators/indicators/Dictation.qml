@@ -1,9 +1,12 @@
 import QtQuick
 import Quickshell.Io
 import qs.Ui
+import "../../anik.bar"
 
 BarIndicator {
   id: root
+
+  AnikPalette { id: themePalette }
 
   property string state: "idle"
   property string icon: ""
@@ -11,6 +14,8 @@ BarIndicator {
   active: state === "recording"
   activeText: icon
   inactiveText: "󰍬"
+  useActiveColor: true
+  activeColor: themePalette.barCpuRam
   activeTooltipText: state
   inactiveTooltipText: "Dictate"
 

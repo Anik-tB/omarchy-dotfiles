@@ -37,7 +37,7 @@ Item {
   // Anik: omarchy.media runs as this bar's own copy (widgets/AnikMedia.qml).
   readonly property Component anikMediaComponent: Qt.createComponent(Qt.resolvedUrl("widgets/AnikMedia.qml"))
   // Anik: wide text modules that get a soft hover pill instead of a circle.
-  readonly property var hoverPillModules: ["anik.clock", "anik.power", "omarchy.weather"]
+  readonly property var hoverPillModules: ["anik.clock", "anik.power", "anik.weather", "omarchy.weather"]
   // Anik: bumped whenever any widget's width changes, so the group dividers
   // (ModuleSlot.divided) are worked out again once neighbours have loaded.
   property int anikWidthRevision: 0
@@ -138,28 +138,22 @@ Item {
   readonly property bool foregroundAnimationEnabled: foregroundAnimationWanted && !consoleFading
   property color background: Commons.Color.bar.background
   readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.35))
-  // Anik: frosted floating islands render on horizontal clear bars; opaque bars
-  // draw solid strip + concentric screen corners instead.
-  // Anik: pillBackground replaces the separate islands with one continuous
-  // glass capsule behind the whole horizontal clear bar. Set it to false to go
-  // back to the islands; a glassy or opaque background ignores it either way.
-  property bool pillBackground: true
-  readonly property bool showIslands: !root.vertical && root.transparent && !root.pillBackground
   // Anik: full theme palette (colors.toml), shared with the anik.* widgets.
   AnikPalette { id: themePalette }
-  property color urgent: themePalette.alert
+  property color urgent: themePalette.barRose
 
-  // Anik: match the bar's screen cutouts directly to Hyprland's window rounding.
-  property int topCornerRadius: 10
-  property int bottomCornerRadius: 10
+  // Anik: screen corner radius = window rounding + the outer gap on that side,
+  // so each corner curve is concentric with the windows next to it.
+  property int topCornerRadius: 14
+  property int bottomCornerRadius: 12
   Process {
     running: true
-    command: ["sh", "-c", "hyprctl getoption decoration:rounding -j | jq -r '\"\(.int) \(.int)\"'"]
+    command: ["sh", "-c", "r=$(hyprctl getoption decoration:rounding -j | jq -r .int); set -- $(hyprctl getoption general:gaps_out -j | jq -r '.css // .int'); echo $((r + $1)) $((r + ${3:-$1}))"]
     stdout: StdioCollector {
       onStreamFinished: {
         var n = String(text).trim().split(/\s+/).map(Number)
-        if (Number.isFinite(n[0]) && n[0] >= 0) root.topCornerRadius = n[0]
-        if (Number.isFinite(n[1]) && n[1] >= 0) root.bottomCornerRadius = n[1]
+        if (n[0] > 0) root.topCornerRadius = n[0]
+        if (n[1] > 0) root.bottomCornerRadius = n[1]
       }
     }
   }
@@ -167,7 +161,7 @@ Item {
 
   // Anik: right-section groups; a divider sits only where the group changes.
   function rightGroup(id) {
-    if (["omarchy.audio", "anik.audio", "omarchy.microphone", "omarchy.mv7plus", "omarchy.network", "anik.network", "omarchy.bluetooth", "anik.bluetooth"].indexOf(id) !== -1) return "connect"
+    if (["omarchy.audio", "anik.audio", "omarchy.microphone", "anik.microphone", "omarchy.mv7plus", "omarchy.network", "anik.network", "omarchy.bluetooth", "anik.bluetooth"].indexOf(id) !== -1) return "connect"
     if (["omarchy.monitor", "anik.monitor", "omarchy.power", "anik.power", "anik.bell"].indexOf(id) !== -1) return "system"
     return "apps"
   }
@@ -1738,21 +1732,17 @@ Item {
 
   function applyTransparentForeground(value) {
     var useMist = value === "mist"
-    // Anik: the glass capsule is always the theme's dark fill, so its text
-    // stays the theme's light foreground whatever the wallpaper is doing, and
-    // the full-width rescue mist is not needed behind it.
-    var pill = root.pillBackground
     // Jump when entering clear mode from opaque/glassy or at startup, but
     // cross-fade when switching wallpapers on an already-clear bar so the
     // text color glides with the mist fade.
     var animateForeground = root.transparent && !root.starting
     root.starting = false
     if (!animateForeground) root.foregroundAnimationWanted = false
-    root.transparentForeground = (useMist || pill) ? root.themeForeground : value
+    root.transparentForeground = useMist ? root.themeForeground : value
     if (root.requestedTransparent) {
       root.glassy = false
-      root.barMist = useMist && !pill
-      root.useTransparentForeground = !useMist && !pill
+      root.barMist = useMist
+      root.useTransparentForeground = !useMist
       root.transparent = true
     }
     if (!animateForeground) root.restoreForegroundAnimation()
@@ -2018,7 +2008,7 @@ Item {
     readonly property int size: topSide ? root.topCornerRadius : root.bottomCornerRadius
     readonly property bool topSide: corner === 0 || corner === 1
     readonly property bool leftSide: corner === 0 || corner === 3
-    visible: root.background.a > 0.5 // only under a solid bar; islands float free
+    visible: !root.transparent && !root.glassy && root.background.a > 0.5 // only under a solid bar; islands float free
     readonly property bool belowBar: !root.barHidden && !root.vertical
       && ((topSide && root.position === "top") || (!topSide && root.position === "bottom"))
 
@@ -2289,6 +2279,17 @@ Item {
         color: root.transparent ? "transparent" : (root.glassy ? root.glassBackground : root.background)
       }
 
+      // Subtle 1px border on the desktop-facing edge of the bar strip when filled.
+      Rectangle {
+        visible: !root.transparent && (root.glassy ? root.glassBackground.a > 0 : root.background.a > 0)
+        color: themePalette.barBorder
+        opacity: 0.55
+        width: root.vertical ? 1 : parent.width
+        height: root.vertical ? parent.height : 1
+        x: root.position === "left" ? parent.width - 1 : 0
+        y: root.position === "top" ? parent.height - 1 : 0
+      }
+
       // Fills a clear or glassy bar with the theme background while the Quake
       // console is down, along the same blend as the text (consoleBlend), so
       // the bar settles as the panel lands and clears as it retracts.
@@ -2390,11 +2391,6 @@ Item {
 
         WidgetPool { id: horizontalPool }
 
-        GlassPill { }
-
-        Island { target: leftModules }
-        Island { target: rightModules }
-
         CenterModules {
           anchors.fill: parent
           window: barWindow
@@ -2403,7 +2399,6 @@ Item {
         }
 
         LeftModules {
-          id: leftModules
           window: barWindow
           pool: horizontalPool
           anchors.left: parent.left
@@ -2779,27 +2774,6 @@ Item {
     implicitWidth: root.vertical ? root.barSize : beginList.width + beginGap + centerBox.width + endGap + endList.width
     implicitHeight: root.vertical ? beginList.height + centerBox.height + endList.height : root.barSize
 
-    Island {
-      visible: root.showIslands && sections.active && !sections.besideRight && beginList.visible && beginList.width > 0
-      target: beginList
-    }
-    Island {
-      visible: root.showIslands && sections.active && !sections.besideRight && centerBox.visible && centerBox.width > 0
-      target: centerBox
-      emphasis: true
-    }
-    Island {
-      visible: root.showIslands && sections.active && !sections.besideRight && endList.visible && endList.width > 0
-      target: endList
-    }
-    Island {
-      readonly property Item spanStart: beginList.visible && beginList.width > 0 ? beginList : (centerBox.width > 0 ? centerBox : endList)
-      readonly property Item spanEnd: endList.visible && endList.width > 0 ? endList : (centerBox.width > 0 ? centerBox : beginList)
-      visible: root.showIslands && sections.active && sections.besideRight && !!spanStart && spanStart.visible && spanStart.width > 0
-      target: spanStart
-      targetEnd: spanEnd
-    }
-
     ModuleList {
       id: beginList
       keys: sections.active ? root.layoutWidgets.sections.centerBegin : []
@@ -2823,12 +2797,12 @@ Item {
     }
 
     Divider {
-      visible: sections.active && sections.beginGap > 0 && !root.showIslands
+      visible: sections.active && sections.beginGap > 0
       x: centerBox.x - sections.beginGap / 2 - width / 2
       y: Math.round((sections.height - height) / 2)
     }
     Divider {
-      visible: sections.active && sections.endGap > 0 && !root.showIslands
+      visible: sections.active && sections.endGap > 0
       x: centerBox.x + centerBox.width + sections.endGap / 2 - width / 2
       y: Math.round((sections.height - height) / 2)
     }
@@ -3042,100 +3016,6 @@ Item {
   // A layout rather than a Row or Column: sizes drive it, so spacers and a
   // folding dragged widget move their neighbours as they grow and shrink,
   // and it keeps placing a widget folded to nothing where it left.
-  // Anik: one continuous frosted glass capsule behind the whole horizontal
-  // clear bar. Hyprland blurs only the pixels above ignore_alpha (the layer
-  // rule in ~/.config/hypr/looknfeel.lua), so the fill stays translucent while
-  // the iridescent hairline, the top sheen and the soft shadow make the strip
-  // float off the wallpaper. The clock stays readable because the capsule
-  // keeps the theme's deep background behind it.
-  component GlassPill: Item {
-    id: glass
-
-    anchors.fill: parent
-    anchors.leftMargin: Style.space(8)
-    anchors.rightMargin: Style.space(8)
-    anchors.topMargin: Style.space(4)
-    anchors.bottomMargin: Style.space(4)
-    visible: root.pillBackground && root.transparent && !root.vertical
-    z: -2
-
-    readonly property real corner: Math.min(root.topCornerRadius, height / 2)
-    readonly property color glassTop: Qt.tint(themePalette.surface,
-      Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.14))
-
-    // A faint violet halo makes the pill glow off the wallpaper, with a dark
-    // shadow beneath it for depth.
-    RectangularShadow {
-      anchors.fill: body
-      radius: glass.corner
-      blur: Style.space(24)
-      spread: -Style.space(5)
-      color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.10)
-      cached: true
-    }
-    RectangularShadow {
-      anchors.fill: body
-      radius: glass.corner
-      blur: Style.space(18)
-      spread: -Style.space(2)
-      offset.y: Style.space(4)
-      color: Qt.rgba(0, 0, 0, 0.58)
-      cached: true
-    }
-
-    // One hairline rim, brightest along the top edge where the light catches
-    // the glass, fading to almost nothing at the bottom.
-    Rectangle {
-      id: body
-      anchors.fill: parent
-      radius: glass.corner
-      gradient: Gradient {
-        GradientStop { position: 0.0; color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.46) }
-        GradientStop { position: 0.5; color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.18) }
-        GradientStop { position: 1.0; color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.06) }
-      }
-    }
-
-    // Glass fill: near opaque, so the wallpaper's blues and greens stay out
-    // of the bar and it reads as one consistent violet slab.
-    Rectangle {
-      id: fill
-      anchors.fill: body
-      anchors.margins: 1
-      radius: Math.max(0, glass.corner - 1)
-      gradient: Gradient {
-        GradientStop { position: 0.0; color: Qt.rgba(glass.glassTop.r, glass.glassTop.g, glass.glassTop.b, 0.94) }
-        GradientStop { position: 0.55; color: Qt.rgba(themePalette.background.r, themePalette.background.g, themePalette.background.b, 0.94) }
-        GradientStop { position: 1.0; color: Qt.rgba(themePalette.deep.r, themePalette.deep.g, themePalette.deep.b, 0.93) }
-      }
-    }
-  }
-
-  // Anik: frosted floating island behind a horizontal bar group (deep background
-  // > 0.3 alpha so Hyprland's ignore_alpha blur frosts only inside the pill).
-  component Island: Rectangle {
-    property Item target: null
-    property Item targetEnd: target
-    property bool emphasis: false
-    readonly property int pad: Style.space(9)
-    readonly property color wash: Qt.tint(themePalette.deep, Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.14))
-
-    z: -1
-    visible: root.showIslands && !!target && target.visible && target.width > 0
-    x: target ? target.x - pad : 0
-    width: targetEnd ? targetEnd.x + targetEnd.width - x + pad : 0
-    height: Math.max(Style.space(22), parent.height - Style.space(8))
-    anchors.verticalCenter: parent.verticalCenter
-    radius: height / 2
-    color: emphasis
-      ? Qt.rgba(wash.r, wash.g, wash.b, 0.66)
-      : Qt.rgba(themePalette.deep.r, themePalette.deep.g, themePalette.deep.b, 0.58)
-    border.width: 1
-    border.color: emphasis
-      ? Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.38)
-      : Qt.rgba(themePalette.text.r, themePalette.text.g, themePalette.text.b, 0.10)
-  }
-
   // Anik: thin vertical hairline separating groups across the bar.
   component Divider: Item {
     width: Style.space(13)
@@ -3144,7 +3024,7 @@ Item {
       anchors.centerIn: parent
       width: 1
       height: Math.round(parent.height * 0.42)
-      color: themePalette.hairline
+      color: themePalette.barHairline
     }
   }
 
@@ -3601,8 +3481,8 @@ Item {
       anchors.centerIn: widgetArea
       width: Math.min(slot.widgetWidth, root.barSize - Style.space(10)); height: width
       radius: width / 2
-      color: themePalette.text
-      opacity: slot.hovered && !slot.dragSource ? 0.1 : 0
+      color: themePalette.barActive
+      opacity: slot.hovered && !slot.dragSource ? 0.16 : 0
       Behavior on opacity { NumberAnimation { duration: Style.duration(150) } }
     }
 
@@ -3615,8 +3495,8 @@ Item {
       height: Math.min(slot.height - Style.space(8), Style.space(28))
       radius: height / 2
       color: slot.panelOpen
-        ? Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.10)
-        : Qt.rgba(1, 1, 1, slot.hovered && !slot.dragSource ? 0.06 : 0)
+        ? Qt.rgba(themePalette.barActive.r, themePalette.barActive.g, themePalette.barActive.b, 0.14)
+        : Qt.rgba(themePalette.barActive.r, themePalette.barActive.g, themePalette.barActive.b, slot.hovered && !slot.dragSource ? 0.10 : 0)
       Behavior on color { ColorAnimation { duration: Style.duration(140) } }
     }
 
@@ -3675,7 +3555,7 @@ Item {
 
         visible: opacity > 0
         opacity: slot.panelOpen && !slot.dragSource ? 0.9 : 0
-        color: Commons.Color.accent
+        color: themePalette.barActive
         radius: Math.min(width, height) / 2
         width: root.vertical ? Style.space(2) : slot.panelIndicatorExtent
         height: root.vertical ? slot.panelIndicatorExtent : Style.space(2)

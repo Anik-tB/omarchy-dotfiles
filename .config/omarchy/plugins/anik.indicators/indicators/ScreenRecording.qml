@@ -3,11 +3,14 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.Commons
 import qs.Ui
+import "../../anik.bar"
 
 // Screen recording indicator with a live timer and pause.
 // Left click = stop, right click = pause/resume (anik-screenrecord-pause).
 BarIndicator {
   id: root
+
+  AnikPalette { id: themePalette }
 
   property bool recording: false
   property bool paused: false
@@ -70,6 +73,7 @@ BarIndicator {
 
   // Red while live, normal text colour while paused.
   useActiveColor: recording && !paused
+  activeColor: themePalette.barRose
   fontSize: recording && !vertical ? Style.font.body : Style.bar.iconFont
   fixedWidth: vertical ? -1
     : (recording ? Math.ceil(canvasSize + timeMetrics.advanceWidth + Style.space(4) + Style.spaceReal(horizontalMargin) * 2)
@@ -147,7 +151,7 @@ BarIndicator {
     radius: size / 2
     x: (root.width - width) / 2 + root.opticalCenterErrorX
     y: (root.height - height) / 2 + root.opticalCenterErrorY
-    color: root.foreground
+    color: themePalette.barText
     opacity: 0.5 * root.microphoneLevel
   }
 

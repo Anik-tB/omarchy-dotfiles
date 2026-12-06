@@ -9,10 +9,13 @@ import Quickshell
 import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
+import ".."
 
 BarWidget {
   id: root
   moduleName: "omarchy.media"
+
+  AnikPalette { id: themePalette }
 
   readonly property var mediaService: bar?.shell?.firstPartyServiceFor("omarchy.media")
   readonly property var activePlayer: mediaService ? mediaService.activePlayer : null
@@ -63,9 +66,9 @@ BarWidget {
         text: root.playIcon
         onTextChanged: glyphPop.restart()
         NumberAnimation { id: glyphPop; target: glyph; property: "scale"; from: 0.6; to: 1; duration: Style.duration(220); easing.type: Easing.OutBack }
-        // paused: translucent like the bar's other secondary marks
-        color: activePlayer && activePlayer.isPlaying ? root.bar.barForeground
-          : Qt.rgba(root.bar.barForeground.r, root.bar.barForeground.g, root.bar.barForeground.b, 0.62)
+        // paused: soft primary text; playing: active violet
+        color: activePlayer && activePlayer.isPlaying ? themePalette.barActive
+          : themePalette.barSoft
         font.family: root.bar.fontFamily
         font.pixelSize: Style.font.icon
         Behavior on color {
@@ -112,7 +115,7 @@ BarWidget {
             if (root.shown > 0) titleFade.restart()
           }
           NumberAnimation { id: titleFade; target: labelText; property: "opacity"; from: 0; to: 1; duration: Style.duration(300); easing.type: Easing.OutCubic }
-          color: root.bar.barForeground
+          color: themePalette.barText
           font.family: root.bar.fontFamily
           font.pixelSize: Style.font.body
 

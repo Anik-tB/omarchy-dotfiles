@@ -5,9 +5,11 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../anik.bar"
 
 Panel {
   id: root
+  AnikPalette { id: themePalette }
   moduleName: "omarchy.agents"
   ipcTarget: "omarchy.agents"
   manageIpc: false
@@ -993,6 +995,8 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
+    foreground: themePalette.barText
+    activeColor: themePalette.barRose
     text: "󱚣"
     active: root.alarming
     onTooltipHoveredChanged: if (tooltipHovered && !panel.contentRequested) panel.contentRequested = true

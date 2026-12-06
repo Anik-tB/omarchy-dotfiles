@@ -7,9 +7,11 @@ import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
 import "Model.js" as Model
+import "../anik.bar"
 
 Panel {
   id: root
+  AnikPalette { id: themePalette }
   moduleName: "omarchy.bluetooth"
   ipcTarget: "omarchy.bluetooth"
   // manageIpc: false so this panel can own the single IpcHandler the target
@@ -679,6 +681,11 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
+    foreground: !root.powerOn
+      ? themePalette.barMuted
+      : (root.connectedDevices.length > 0
+          ? themePalette.barLinkActive
+          : themePalette.barText)
     text: root.icon
     onPressed: function(b) {
       if (b === Qt.RightButton) root.toggleBluetooth()

@@ -2,9 +2,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Ui
+import "../../anik.bar"
 
 BarIndicator {
   id: root
+
+  AnikPalette { id: themePalette }
 
   property int reminderCount: 0
   property string tooltip: ""
@@ -12,6 +15,8 @@ BarIndicator {
   active: reminderCount > 0
   activeText: "󰢌"
   inactiveText: "󰢌"
+  useActiveColor: true
+  activeColor: themePalette.barClock
   activeTooltipText: tooltip
   inactiveTooltipText: tooltip
 

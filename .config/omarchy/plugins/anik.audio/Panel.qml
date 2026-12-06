@@ -8,9 +8,11 @@ import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
 import "Model.js" as Model
+import "../anik.bar"
 
 Panel {
   id: root
+  AnikPalette { id: themePalette }
   moduleName: "omarchy.audio"
   ipcTarget: "omarchy.audio"
 
@@ -830,6 +832,7 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
+    foreground: root.outputMuted ? themePalette.barMuted : themePalette.barText
     text: root.outputIcon()
     onPressed: function(b) {
       if (b === Qt.RightButton) root.toggleAllMuted()

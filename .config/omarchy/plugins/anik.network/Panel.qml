@@ -8,9 +8,11 @@ import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
 import "Model.js" as Model
+import "../anik.bar"
 
 Panel {
   id: root
+  AnikPalette { id: themePalette }
   moduleName: "omarchy.network"
   ipcTarget: "omarchy.network"
   // manageIpc: false so this panel can own the single IpcHandler the target
@@ -1327,6 +1329,10 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
+    foreground: root.kind === "disconnected"
+      ? themePalette.barMuted
+      : themePalette.barText
+    activeColor: root.hasCaptivePortal ? themePalette.barRose : themePalette.barCoral
     text: root.icon
     active: root.restricted
     tooltipText: root.hasCaptivePortal ? Commons.I18n.t("network.signInToNetwork")

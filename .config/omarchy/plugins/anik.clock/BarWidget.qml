@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Ui
 import "Model.js" as Model
+import "../anik.bar"
 
 // Date/time label for the bar, and the host for the calendar popup.
 //
@@ -11,6 +12,8 @@ import "Model.js" as Model
 BarWidget {
   id: root
   moduleName: "omarchy.clock"
+
+  AnikPalette { id: themePalette }
 
   property date displayDate: clock.date
 
@@ -102,7 +105,7 @@ BarWidget {
   // dot takes the label width; vertically it is a stack of icon-sized lines,
   // so the dot takes one line — the same mark every icon widget gets, rather
   // than a rule running the height of the whole stack.
-  readonly property real openPanelIndicatorWidth: button.labelWidth
+  readonly property real openPanelIndicatorWidth: root.vertical ? 0 : clockLabel.implicitWidth
   readonly property real openPanelIndicatorHeight: Math.max(Style.space(10), Math.round(Style.bar.iconSlot * 0.55))
 
   // Forwarded so this widget can stand in for the panel as the bar's popout
@@ -164,11 +167,13 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
+    foreground: themePalette.barClock
     // The clock is the bar's signature: Electroharmonix here only, the rest of
     // the bar stays in the clean bar font.
     fontFamily: "Electroharmonix"
     text: root.vertical ? "" : root.displayText
-    labelVisible: !root.vertical
+    labelVisible: false
+    centerFigures: false
     hasVisualContent: root.vertical ? root.verticalLines.length > 0 : text !== ""
     fixedHeight: root.vertical ? root.verticalLines.length * Style.bar.iconSlot : -1
     horizontalMargin: 8.75
@@ -182,6 +187,22 @@ BarWidget {
       if (b === Qt.RightButton) root.cycleFormat()
       else if (b === Qt.MiddleButton) { if (root.bar) root.bar.run("omarchy-menu-timezone") }
       else root.togglePanel()
+    }
+
+    // Center the uppercase Electroharmonix glyphs inside the bar slot instead
+    // of the font's full ascent+descent line box.
+    Text {
+      id: clockLabel
+      visible: !root.vertical
+      anchors.centerIn: parent
+      anchors.verticalCenterOffset: 1
+      text: root.displayText
+      textFormat: Text.PlainText
+      font.family: button.fontFamily
+      font.pixelSize: button.fontSize
+      renderType: Text.NativeRendering
+      color: button.foreground
+      scale: button.pressScale
     }
 
     Column {

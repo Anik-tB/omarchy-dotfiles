@@ -7,10 +7,18 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "TrayModel.js" as TrayModel
+import "../anik.bar"
 
 BarWidget {
   id: root
   moduleName: "omarchy.tray"
+
+  AnikPalette { id: themePalette }
+
+  // Anik: each tray icon (and the chevron) draws its own hover circle and
+  // registers as a bar click target so Bar.qml's slot overlay keeps the
+  // hand cursor active over drawer items.
+  readonly property bool ownHoverHighlight: true
 
   property bool expanded: false
   // Anik: hovering opens the drawer; leaving waits a moment before closing, so
@@ -345,9 +353,15 @@ BarWidget {
           onHoveredChanged: root.drawerHovered = hovered  // Anik: delayed close
         }
 
+        HoverCircle {
+          targetItem: expandIcon
+          hovered: expandIcon.tooltipHovered
+        }
+
         BarIconButton {
           id: expandIcon
           bar: root.bar
+          foreground: themePalette.barText
           width: implicitWidth
           height: implicitHeight
           x: root.fixedAtStart ? root.revealExtent : 0
@@ -409,7 +423,7 @@ BarWidget {
         rightPadding: root.fixedAtStart && root.pinnedItems.length > 0 && root.allItems.length > 0 ? root.trayJoinGap : 0
         Repeater {
           model: root.pinnedItems
-          TrayItem {}
+          TrayItem { isPinned: true }
         }
       }
     }
@@ -438,9 +452,15 @@ BarWidget {
           onHoveredChanged: root.drawerHovered = hovered  // Anik: delayed close
         }
 
+        HoverCircle {
+          targetItem: expandIcon
+          hovered: expandIcon.tooltipHovered
+        }
+
         BarIconButton {
           id: expandIcon
           bar: root.bar
+          foreground: themePalette.barText
           width: implicitWidth
           height: implicitHeight
           y: root.fixedAtStart ? root.revealExtent : 0
@@ -501,7 +521,7 @@ BarWidget {
         bottomPadding: root.fixedAtStart && root.pinnedItems.length > 0 && root.allItems.length > 0 ? root.trayJoinGap : 0
         Repeater {
           model: root.pinnedItems
-          TrayItem {}
+          TrayItem { isPinned: true }
         }
       }
     }
@@ -960,7 +980,7 @@ BarWidget {
     // keeps the source's lightness, so a dark fill stayed dark on a dark bar.
     Rectangle {
       anchors.fill: trayIconImage
-      color: root.foreground
+      color: themePalette.barText
       visible: trayIconRoot.symbolic
       layer.enabled: trayIconRoot.symbolic
       layer.effect: MultiEffect {
@@ -986,21 +1006,67 @@ BarWidget {
     Component.onDestruction: if (root && root.sectionHost === sectionArea) root.sectionHost = null
   }
 
+  component HoverCircle: Rectangle {
+    property Item targetItem: parent
+    property bool hovered: false
+    readonly property real dot: root && root.bar ? root.bar.barSize - Style.space(10) : Style.space(20)
+    anchors.centerIn: targetItem
+    width: targetItem ? Math.min(targetItem.width, dot) : dot
+    height: targetItem ? Math.min(targetItem.height, dot) : dot
+    radius: Math.min(width, height) / 2
+    color: themePalette.barActive
+    opacity: hovered ? 0.16 : 0
+    Behavior on opacity { NumberAnimation { duration: Style.duration(150) } }
+  }
+
   component TrayItem: Item {
     id: trayItemRoot
 
     required property var modelData
+    property bool isPinned: false
+    readonly property bool interactive: visible && (isPinned || (!!root && root.revealProgress > 0))
+    property var registeredBar: null
+    readonly property var barRef: root ? root.bar : null
 
     visible: modelData.status !== Status.Passive
-    implicitWidth: visible ? root.trayItemExtent : 0
-    implicitHeight: visible ? root.trayItemExtent : 0
+    implicitWidth: visible ? (root && root.vertical ? root.barSize : root.trayItemExtent) : 0
+    implicitHeight: visible ? (root && root.vertical ? root.trayItemExtent : root.barSize) : 0
+
+    function syncClickRegistration() {
+      if (registeredBar && registeredBar.unregisterClickTarget) registeredBar.unregisterClickTarget(trayItemRoot)
+      registeredBar = root ? root.bar : null
+      if (registeredBar && registeredBar.registerClickTarget) registeredBar.registerClickTarget(trayItemRoot)
+    }
+
+    onBarRefChanged: syncClickRegistration()
+    onInteractiveChanged: {
+      if (interactive && itemHover.hovered && root && root.bar) root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
+      else if (!interactive) trayItemRoot.hideTooltip()
+    }
+    Component.onCompleted: syncClickRegistration()
+    Component.onDestruction: {
+      trayItemRoot.hideTooltip()
+      if (registeredBar && registeredBar.unregisterClickTarget) registeredBar.unregisterClickTarget(trayItemRoot)
+    }
 
     function displayMenu(mouse) {
-      root.openTrayMenu(trayItemRoot.modelData, trayItemRoot, mouse)
+      if (root) root.openTrayMenu(trayItemRoot.modelData, trayItemRoot, mouse)
     }
 
     function hideTooltip() {
-      if (root.bar) root.bar.hideTooltip(trayItemRoot)
+      if (root && root.bar) root.bar.hideTooltip(trayItemRoot)
+    }
+
+    // Bar.qml needs triggerPress on registered click targets to show
+    // PointingHandCursor on hover; tray items only act on right-click.
+    function triggerPress(button) {
+      if (!root || button !== Qt.RightButton) return
+      trayItemRoot.hideTooltip()
+      trayItemRoot.displayMenu({ x: trayItemRoot.width / 2, y: trayItemRoot.height / 2 })
+    }
+
+    HoverCircle {
+      hovered: itemHover.hovered && trayItemRoot.interactive
     }
 
     TrayIcon {
@@ -1009,49 +1075,41 @@ BarWidget {
       width: Style.bar.iconSize
       height: Style.bar.iconSize
       icon: trayItemRoot.modelData.icon
+      scale: trayItemRoot.interactive && (mouseArea.pressedButtons & Qt.RightButton) ? 0.9 : 1
+      Behavior on scale {
+        NumberAnimation {
+          duration: Style.duration(160)
+          easing.type: Easing.Bezier
+          easing.bezierCurve: Style.easeOut
+        }
+      }
+    }
+
+    HoverHandler {
+      id: itemHover
+      cursorShape: Qt.PointingHandCursor
+      onHoveredChanged: {
+        if (hovered && trayItemRoot.interactive && root && root.bar) root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
+        else trayItemRoot.hideTooltip()
+      }
     }
 
     MouseArea {
       id: mouseArea
       anchors.fill: parent
-      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-      hoverEnabled: true
+      acceptedButtons: Qt.RightButton
+      hoverEnabled: false
       cursorShape: Qt.PointingHandCursor
-      onEntered: if (root.bar) root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
-      onExited: trayItemRoot.hideTooltip()
       onPressed: function(mouse) {
-        if (mouse.button === Qt.RightButton) {
-          trayItemRoot.hideTooltip()
-          trayItemRoot.displayMenu(mouse)
-          mouse.accepted = true
-        }
-      }
-      onClicked: function(mouse) {
-        if (mouse.button === Qt.RightButton) {
-          mouse.accepted = true
-          return
-        }
         trayItemRoot.hideTooltip()
-        if (mouse.button === Qt.MiddleButton) {
-          root.close()
-          trayItemRoot.modelData.secondaryActivate()
-        } else if (trayItemRoot.modelData.onlyMenu) {
-          trayItemRoot.displayMenu(mouse)
-        } else {
-          root.close()
-          trayItemRoot.modelData.activate()
-        }
-      }
-      // A double-click's second click lands here, not in onClicked.
-      onDoubleClicked: function(mouse) {
-        if (mouse.button === Qt.LeftButton && TrayModel.activatesOnDoubleClick(trayItemRoot.modelData))
-          trayItemRoot.modelData.activate()
+        trayItemRoot.displayMenu(mouse)
+        mouse.accepted = true
       }
       onWheel: function(wheel) {
         trayItemRoot.modelData.scroll(wheel.angleDelta.y, false)
       }
     }
 
-    readonly property bool tooltipHovered: visible && opacity > 0 && mouseArea.containsMouse
+    readonly property bool tooltipHovered: visible && opacity > 0 && trayItemRoot.interactive && itemHover.hovered
   }
 }

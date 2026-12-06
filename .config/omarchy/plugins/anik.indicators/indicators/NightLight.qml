@@ -2,10 +2,13 @@ import QtQuick
 import Quickshell.Io
 import qs.Commons
 import qs.Ui
+import "../../anik.bar"
 
 // Service is null under anik.bar (see Dnd.qml); fall back to the CLI.
 BarIndicator {
   id: root
+
+  AnikPalette { id: themePalette }
 
   readonly property var nightlightService: bar?.shell?.firstPartyServiceFor("omarchy.nightlight")
   property bool cliEnabled: false
@@ -13,6 +16,8 @@ BarIndicator {
   active: nightlightService ? nightlightService.enabled : cliEnabled
   activeText: "󰔎"
   inactiveText: "󰔎"
+  useActiveColor: true
+  activeColor: themePalette.barCoral
   activeTooltipText: I18n.t("bar.dayLight")
   inactiveTooltipText: I18n.t("bar.nightLight")
 

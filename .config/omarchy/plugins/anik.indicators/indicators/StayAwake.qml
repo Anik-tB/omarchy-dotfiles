@@ -3,12 +3,15 @@ import Quickshell
 import Qt.labs.folderlistmodel
 import qs.Commons
 import qs.Ui
+import "../../anik.bar"
 
 // Service is null under anik.bar (see Dnd.qml). The idle service (anik.idle)
 // watches ~/.local/state/omarchy/indicators/stay-awake, so the CLI toggle that
 // creates/removes it is enough; the folder model watches it for the state.
 BarIndicator {
   id: root
+
+  AnikPalette { id: themePalette }
 
   readonly property var idleService: bar?.shell?.firstPartyServiceFor("omarchy.idle")
   property bool pendingState: false
@@ -19,6 +22,8 @@ BarIndicator {
   active: idleService ? idleService.stayAwake : (pending ? pendingState : fileAwake)
   activeText: "󰅶"
   inactiveText: "󰅶"
+  useActiveColor: true
+  activeColor: themePalette.barWarm
   activeTooltipText: I18n.t("bar.allowIdleLock")
   inactiveTooltipText: I18n.t("bar.stayAwake")
 
