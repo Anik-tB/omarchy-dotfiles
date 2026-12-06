@@ -140,23 +140,26 @@ Item {
   readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.35))
   // Anik: frosted floating islands render on horizontal clear bars; opaque bars
   // draw solid strip + concentric screen corners instead.
-  readonly property bool showIslands: !root.vertical && root.transparent
+  // Anik: pillBackground replaces the separate islands with one continuous
+  // glass capsule behind the whole horizontal clear bar. Set it to false to go
+  // back to the islands; a glassy or opaque background ignores it either way.
+  property bool pillBackground: true
+  readonly property bool showIslands: !root.vertical && root.transparent && !root.pillBackground
   // Anik: full theme palette (colors.toml), shared with the anik.* widgets.
   AnikPalette { id: themePalette }
   property color urgent: themePalette.alert
 
-  // Anik: screen corner radius = window rounding + the outer gap on that side,
-  // so each corner curve is concentric with the windows next to it.
-  property int topCornerRadius: 14
-  property int bottomCornerRadius: 12
+  // Anik: match the bar's screen cutouts directly to Hyprland's window rounding.
+  property int topCornerRadius: 10
+  property int bottomCornerRadius: 10
   Process {
     running: true
-    command: ["sh", "-c", "r=$(hyprctl getoption decoration:rounding -j | jq -r .int); set -- $(hyprctl getoption general:gaps_out -j | jq -r '.css // .int'); echo $((r + $1)) $((r + ${3:-$1}))"]
+    command: ["sh", "-c", "hyprctl getoption decoration:rounding -j | jq -r '\"\(.int) \(.int)\"'"]
     stdout: StdioCollector {
       onStreamFinished: {
         var n = String(text).trim().split(/\s+/).map(Number)
-        if (n[0] > 0) root.topCornerRadius = n[0]
-        if (n[1] > 0) root.bottomCornerRadius = n[1]
+        if (Number.isFinite(n[0]) && n[0] >= 0) root.topCornerRadius = n[0]
+        if (Number.isFinite(n[1]) && n[1] >= 0) root.bottomCornerRadius = n[1]
       }
     }
   }
@@ -1735,17 +1738,21 @@ Item {
 
   function applyTransparentForeground(value) {
     var useMist = value === "mist"
+    // Anik: the glass capsule is always the theme's dark fill, so its text
+    // stays the theme's light foreground whatever the wallpaper is doing, and
+    // the full-width rescue mist is not needed behind it.
+    var pill = root.pillBackground
     // Jump when entering clear mode from opaque/glassy or at startup, but
     // cross-fade when switching wallpapers on an already-clear bar so the
     // text color glides with the mist fade.
     var animateForeground = root.transparent && !root.starting
     root.starting = false
     if (!animateForeground) root.foregroundAnimationWanted = false
-    root.transparentForeground = useMist ? root.themeForeground : value
+    root.transparentForeground = (useMist || pill) ? root.themeForeground : value
     if (root.requestedTransparent) {
       root.glassy = false
-      root.barMist = useMist
-      root.useTransparentForeground = !useMist
+      root.barMist = useMist && !pill
+      root.useTransparentForeground = !useMist && !pill
       root.transparent = true
     }
     if (!animateForeground) root.restoreForegroundAnimation()
@@ -2382,6 +2389,8 @@ Item {
         anchors.fill: parent
 
         WidgetPool { id: horizontalPool }
+
+        GlassPill { }
 
         Island { target: leftModules }
         Island { target: rightModules }
@@ -3033,6 +3042,75 @@ Item {
   // A layout rather than a Row or Column: sizes drive it, so spacers and a
   // folding dragged widget move their neighbours as they grow and shrink,
   // and it keeps placing a widget folded to nothing where it left.
+  // Anik: one continuous frosted glass capsule behind the whole horizontal
+  // clear bar. Hyprland blurs only the pixels above ignore_alpha (the layer
+  // rule in ~/.config/hypr/looknfeel.lua), so the fill stays translucent while
+  // the iridescent hairline, the top sheen and the soft shadow make the strip
+  // float off the wallpaper. The clock stays readable because the capsule
+  // keeps the theme's deep background behind it.
+  component GlassPill: Item {
+    id: glass
+
+    anchors.fill: parent
+    anchors.leftMargin: Style.space(8)
+    anchors.rightMargin: Style.space(8)
+    anchors.topMargin: Style.space(4)
+    anchors.bottomMargin: Style.space(4)
+    visible: root.pillBackground && root.transparent && !root.vertical
+    z: -2
+
+    readonly property real corner: Math.min(root.topCornerRadius, height / 2)
+    readonly property color glassTop: Qt.tint(themePalette.surface,
+      Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.14))
+
+    // A faint violet halo makes the pill glow off the wallpaper, with a dark
+    // shadow beneath it for depth.
+    RectangularShadow {
+      anchors.fill: body
+      radius: glass.corner
+      blur: Style.space(24)
+      spread: -Style.space(5)
+      color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.10)
+      cached: true
+    }
+    RectangularShadow {
+      anchors.fill: body
+      radius: glass.corner
+      blur: Style.space(18)
+      spread: -Style.space(2)
+      offset.y: Style.space(4)
+      color: Qt.rgba(0, 0, 0, 0.58)
+      cached: true
+    }
+
+    // One hairline rim, brightest along the top edge where the light catches
+    // the glass, fading to almost nothing at the bottom.
+    Rectangle {
+      id: body
+      anchors.fill: parent
+      radius: glass.corner
+      gradient: Gradient {
+        GradientStop { position: 0.0; color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.46) }
+        GradientStop { position: 0.5; color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.18) }
+        GradientStop { position: 1.0; color: Qt.rgba(themePalette.accent.r, themePalette.accent.g, themePalette.accent.b, 0.06) }
+      }
+    }
+
+    // Glass fill: near opaque, so the wallpaper's blues and greens stay out
+    // of the bar and it reads as one consistent violet slab.
+    Rectangle {
+      id: fill
+      anchors.fill: body
+      anchors.margins: 1
+      radius: Math.max(0, glass.corner - 1)
+      gradient: Gradient {
+        GradientStop { position: 0.0; color: Qt.rgba(glass.glassTop.r, glass.glassTop.g, glass.glassTop.b, 0.94) }
+        GradientStop { position: 0.55; color: Qt.rgba(themePalette.background.r, themePalette.background.g, themePalette.background.b, 0.94) }
+        GradientStop { position: 1.0; color: Qt.rgba(themePalette.deep.r, themePalette.deep.g, themePalette.deep.b, 0.93) }
+      }
+    }
+  }
+
   // Anik: frosted floating island behind a horizontal bar group (deep background
   // > 0.3 alpha so Hyprland's ignore_alpha blur frosts only inside the pill).
   component Island: Rectangle {

@@ -21,6 +21,10 @@ QtObject {
   property color muted: "#485362"         // empty workspaces, ring tracks
   property color alert: "#e2687f"
   property color warn: "#e59a7a"         // orange: busy, not critical
+  // Anik: iridescent companions, used by the floating glass pill's hairline.
+  property color cyan: "#73c6e2"         // morpho cyan
+  property color blue: "#7d95f5"
+  property color magenta: "#c29af0"      // orchid
 
   // One tone scale for everything on the bar, all derived from `text` so the
   // whole strip shares a single hue: primary = text, then these three steps.
@@ -33,7 +37,8 @@ QtObject {
   readonly property var keys: ({
     background: "background", lighter_background: "surface", dark_background: "deep", selection: "outline",
     accent: "accent", foreground: "text", bright_foreground: "textBright",
-    dark_foreground: "textDim", muted: "muted", red: "alert", orange: "warn"
+    dark_foreground: "textDim", muted: "muted", red: "alert", orange: "warn",
+    cyan: "cyan", blue: "blue", magenta: "magenta"
   })
 
   function load(raw) {

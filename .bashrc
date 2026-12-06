@@ -41,3 +41,7 @@ if [[ $- == *i* ]]; then
   export HISTCONTROL=ignoreboth:erasedups
   shopt -s globstar 2>/dev/null
 fi
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/anik/.local/bin:$PATH"
