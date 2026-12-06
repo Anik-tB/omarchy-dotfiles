@@ -1,0 +1,48 @@
+# Maintainer: Pranav Sharma <pranav.sharma.ama@gmail.com>
+# Contributor: j.r <j.r@jugendhacker.de>
+# Contributor: Matthew Murray <matt@mattmurr.xyz>
+pkgname=python-validity
+_commit=2126c11c1af14232184ee30f49e12e4409440871
+pkgver=0.16.hp19.g2126c11
+pkgrel=1
+pkgdesc="Validity fingerprint sensor driver (with 138a:00ab / 0xd51 support)"
+arch=(any)
+license=(MIT)
+depends=(python python-yaml python-pyusb python-cryptography python-dbus python-gobject 
+  innoextract cabextract "open-fprintd>=0.6" fprintd-clients glib2)
+makedepends=(python-setuptools glib2-devel)
+conflicts=($pkgname)
+provides=($pkgname)
+url="https://github.com/SimpleX-T/${pkgname}"
+source=(
+  "$pkgname-${_commit}.tar.gz::${url}/archive/${_commit}.tar.gz"
+  python3-validity-suspend-hotfix.service 
+)
+sha256sums=('2370f9785909a5808daa692453081d5577b1f34af1b648c4e22be6df633d9184'
+            '5e263d2627ec60bf6aed53b82b7c053783884d942f3e9e7782fb4342f262b45d')
+install=$pkgname.install
+
+build() {
+  cd "$srcdir/$pkgname-$_commit"
+  python setup.py build
+}
+
+package() {
+  cd "$srcdir/$pkgname-$_commit"
+  python setup.py install --prefix=/usr --root $pkgdir || return 1
+
+  sed -i 's/^Restart=.*/Restart=on-failure/' debian/python3-validity.service
+  install -D -m 644 debian/python3-validity.service \
+    $pkgdir/usr/lib/systemd/system/python3-validity.service
+
+  install -D -m 644 ../python3-validity-suspend-hotfix.service \
+    $pkgdir/usr/lib/systemd/system/python3-validity-suspend-hotfix.service
+
+  install -D -m 644 debian/python3-validity.udev \
+    $pkgdir/usr/lib/udev/rules.d/60-python-validity.rules
+
+  install -Dm644 LICENSE \
+    ${pkgdir}/usr/share/licenses/${pkgname}/LICENSE
+}
+
+# vim:set ts=2 sw=2 et:

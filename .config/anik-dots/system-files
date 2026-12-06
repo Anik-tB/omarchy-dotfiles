@@ -1,3 +1,6 @@
 # System files outside $HOME. `anik-dots save` copies each one into
 # ~/.config/anik-dots/system/<path> so it is backed up too (restore by hand with sudo).
 /etc/default/limine
+/etc/pam.d/sudo
+/etc/pam.d/polkit-1
+/etc/pam.d/omarchy-lock-fingerprint
