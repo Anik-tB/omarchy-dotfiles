@@ -1,0 +1,14 @@
+#!/bin/bash
+# Keep locally built python-validity (with 138a:00ab / 0xd51 support) ignored
+# by pacman/yay so AUR 0.15-1 warnings and accidental overwrites do not occur.
+
+set -euo pipefail
+
+CONF=/etc/pacman.conf
+PKG=python-validity
+
+if grep -qxF "$PKG" < <(LC_ALL=C pacman-conf IgnorePkg 2>/dev/null); then
+  exit 0
+fi
+
+sudo sed -i "0,/^\[options\]/s||[options]\nIgnorePkg = $PKG|" "$CONF"
