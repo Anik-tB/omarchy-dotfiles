@@ -222,6 +222,41 @@ function usageChart(hours, nowSeconds) {
   return { columns: columns, screen: screen, used: used }
 }
 
+function parseUsage(text) {
+  try {
+    var parsed = JSON.parse(text)
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}
+  } catch (e) {
+    return {}
+  }
+}
+
+// Supplement persisted usage.json tallies with the current UPower battery level
+// so the active hour reflects ongoing charge/drain before the service flushes
+// the hour to disk.
+function withLiveUsage(hours, nowSeconds, liveLevel) {
+  var tallies = hours || {}
+  if (typeof liveLevel !== "number" || !isFinite(liveLevel) || liveLevel < 0) return tallies
+
+  var current = nowSeconds - nowSeconds % 3600
+  var next = {}
+  for (var key in tallies) next[key] = tallies[key]
+
+  var cur = next[current]
+  if (cur && typeof cur === "object") {
+    var storedLevel = typeof cur.level === "number" && isFinite(cur.level) ? cur.level : liveLevel
+    next[current] = {
+      screen: typeof cur.screen === "number" && isFinite(cur.screen) ? cur.screen : 0,
+      plugged: typeof cur.plugged === "number" && isFinite(cur.plugged) ? cur.plugged : 0,
+      used: (typeof cur.used === "number" && isFinite(cur.used) ? cur.used : 0) + Math.max(0, storedLevel - liveLevel),
+      level: liveLevel
+    }
+  } else {
+    next[current] = { screen: 0, plugged: 0, used: 0, level: liveLevel }
+  }
+  return next
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     clampIndex: clampIndex,
@@ -241,6 +276,8 @@ if (typeof module !== "undefined") {
     formatSleepTooltip: formatSleepTooltip,
     isLowS0ix: isLowS0ix,
     moveFocus: moveFocus,
-    usageChart: usageChart
+    usageChart: usageChart,
+    parseUsage: parseUsage,
+    withLiveUsage: withLiveUsage
   }
 }

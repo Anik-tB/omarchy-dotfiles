@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.Commons
@@ -197,8 +198,24 @@ Panel {
   }
 
   // The battery history chart, rebuilt from the battery service's tallies
+  // (or usage.json directly when running in a user bar/plugin without service access)
   // only while the panel is open.
+  readonly property string usagePath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/omarchy/battery/usage.json"
+  property var fileUsage: ({})
   property var usage: Model.usageChart(null, 0)
+
+  function liveBatteryLevel() {
+    var d = UPower.displayDevice
+    return d && d.isPresent ? Math.round(Number(d.percentage || 0) * 1000) / 10 : -1
+  }
+
+  function refreshUsage() {
+    var nowSeconds = Math.floor(Date.now() / 1000)
+    var hours = batteryService
+      ? batteryService.usage
+      : Model.withLiveUsage(fileUsage, nowSeconds, liveBatteryLevel())
+    usage = Model.usageChart(hours, nowSeconds)
+  }
 
   function usageDuration(seconds) {
     var minutes = Math.round(seconds / 60)
@@ -252,7 +269,8 @@ Panel {
     if (!batteryPresent) return
 
     refreshBatteryInfo()
-    usage = Model.usageChart(batteryService ? batteryService.usage : null, Math.floor(Date.now() / 1000))
+    if (!batteryService) usageFile.reload()
+    refreshUsage()
     if (profiles.length === 0 && !profilesProc.running) profilesProc.running = true
   }
 
@@ -371,6 +389,22 @@ Panel {
     function onChargeLimitSignalsChanged() {
       if (root.opened) root.refresh()
       else root.refreshBatteryInfo()
+    }
+  }
+
+  FileView {
+    id: usageFile
+    path: root.batteryService ? "" : root.usagePath
+    watchChanges: !root.batteryService
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      root.fileUsage = Model.parseUsage(text())
+      if (root.opened) root.refreshUsage()
+    }
+    onLoadFailed: {
+      root.fileUsage = ({})
+      if (root.opened) root.refreshUsage()
     }
   }
 
