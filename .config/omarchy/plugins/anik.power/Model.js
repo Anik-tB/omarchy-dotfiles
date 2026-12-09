@@ -215,9 +215,17 @@ function usageChart(hours, nowSeconds) {
   var used = 0
   for (var n = 0; n < columns.length; n++) {
     screen += columns[n].screen
-    used += (tallies[columns[n].start] || {}).used || 0
-    if (n > 0 && columns[n - 1].level >= 0 && columns[n].level >= 0)
-      columns[n].change = columns[n].level - columns[n - 1].level
+    var hourUsed = (tallies[columns[n].start] || {}).used || 0
+    used += hourUsed
+    if (n > 0 && columns[n].measured) {
+      if (columns[n - 1].measured) {
+        columns[n].change = columns[n].level - columns[n - 1].level
+      } else if (hourUsed > 0) {
+        // First measured hour after an off/sleep gap: report its tracked drain
+        // rather than comparing against the linearly interpolated gap column.
+        columns[n].change = -hourUsed
+      }
+    }
   }
   return { columns: columns, screen: screen, used: used }
 }

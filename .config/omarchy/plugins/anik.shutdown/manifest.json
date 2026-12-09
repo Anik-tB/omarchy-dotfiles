@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "anik.shutdown",
+  "name": "Anik Shutdown",
+  "version": "1.0.0",
+  "author": "Anik",
+  "description": "Direct shutdown button for the status bar",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Widget.qml"
+  },
+  "barWidget": {
+    "displayName": "Shutdown",
+    "description": "Click to shut down directly",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

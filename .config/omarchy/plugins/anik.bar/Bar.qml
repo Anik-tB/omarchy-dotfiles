@@ -163,6 +163,7 @@ Item {
   function rightGroup(id) {
     if (["omarchy.audio", "anik.audio", "omarchy.microphone", "anik.microphone", "omarchy.mv7plus", "omarchy.network", "anik.network", "omarchy.bluetooth", "anik.bluetooth"].indexOf(id) !== -1) return "connect"
     if (["omarchy.monitor", "anik.monitor", "omarchy.power", "anik.power", "anik.bell"].indexOf(id) !== -1) return "system"
+    if (id === "anik.shutdown") return "shutdown"
     return "apps"
   }
 

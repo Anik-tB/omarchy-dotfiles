@@ -269,7 +269,10 @@ Panel {
     if (!batteryPresent) return
 
     refreshBatteryInfo()
-    if (!batteryService) usageFile.reload()
+    if (!batteryService) {
+      if (!flushUsageProc.running) flushUsageProc.running = true
+      usageFile.reload()
+    }
     refreshUsage()
     if (profiles.length === 0 && !profilesProc.running) profilesProc.running = true
   }
@@ -405,6 +408,14 @@ Panel {
     onLoadFailed: {
       root.fileUsage = ({})
       if (root.opened) root.refreshUsage()
+    }
+  }
+
+  Process {
+    id: flushUsageProc
+    command: ["omarchy-shell", "-q", "battery", "flushUsage"]
+    onExited: {
+      if (root.opened && !root.batteryService) usageFile.reload()
     }
   }
 

@@ -24,11 +24,11 @@
           "id": "anik.indicators"
         },
         {
-          "id": "anik.power",
-          "showPercentage": true
+          "id": "anik.weather"
         },
         {
-          "id": "anik.weather"
+          "id": "anik.power",
+          "showPercentage": true
         },
         {
           "id": "anik.system-update"
@@ -72,6 +72,9 @@
         },
         {
           "id": "anik.bell"
+        },
+        {
+          "id": "anik.shutdown"
         }
       ],
       "tray": []
@@ -82,13 +85,15 @@
     "anik.notifications",
     "anik.osd",
     "anik.dock",
-    "anik.menu"
+    "anik.menu",
+    "anik.battery"
   ],
   "disabledPlugins": [
     "omarchy.notifications",
     "omarchy.osd",
     "omarchy.dock",
-    "omarchy.menu"
+    "omarchy.menu",
+    "omarchy.battery"
   ],
   "dock": {
     "autohide": true,
@@ -126,6 +131,9 @@
     },
     {
       "id": "io.voxtype.settings"
+    },
+    {
+      "id": "anik.battery"
     }
   ],
   "version": 1

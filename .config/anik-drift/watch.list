@@ -3,6 +3,7 @@
 # After an Omarchy update, anik-drift reports every entry whose stock files changed.
 anik.audio         | ~/.config/omarchy/plugins/anik.audio         | shell/plugins/panels/audio
 anik.bar           | ~/.config/omarchy/plugins/anik.bar           | shell/plugins/bar
+anik.battery       | ~/.config/omarchy/plugins/anik.battery       | shell/plugins/services/battery
 anik.bluetooth     | ~/.config/omarchy/plugins/anik.bluetooth     | shell/plugins/panels/bluetooth
 anik.clock         | ~/.config/omarchy/plugins/anik.clock         | shell/plugins/panels/clock
 anik.dock          | ~/.config/omarchy/plugins/anik.dock          | shell/plugins/dock
