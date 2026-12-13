@@ -1,0 +1,18 @@
+[
+    {
+        "label": "Downloads",
+        "uri": "file:///home/anik/Downloads"
+    },
+    {
+        "label": "Projects",
+        "uri": "file:///home/anik/Projects"
+    },
+    {
+        "label": "Pictures",
+        "uri": "file:///home/anik/Pictures"
+    },
+    {
+        "label": "Videos",
+        "uri": "file:///home/anik/Videos"
+    }
+]
