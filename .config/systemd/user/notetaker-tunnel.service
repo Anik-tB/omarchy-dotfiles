@@ -1,0 +1,13 @@
+[Unit]
+Description=NoteTaker Cloudflare Tunnel
+After=notetaker-server.service network-online.target
+Wants=notetaker-server.service
+
+[Service]
+WorkingDirectory=/home/anik/Projects/NoteTaker/server
+ExecStart=/home/anik/Projects/NoteTaker/server/tunnel-runner.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

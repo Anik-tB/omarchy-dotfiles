@@ -1,0 +1,12 @@
+[Unit]
+Description=NoteTaker Local Postgres Backend
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/anik/Projects/NoteTaker/server
+ExecStart=/home/anik/Projects/NoteTaker/server/notetaker-server
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
