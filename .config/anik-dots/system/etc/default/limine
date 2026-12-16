@@ -1,3 +1,6 @@
 ESP_PATH="/boot"
 
 KERNEL_CMDLINE[default]+="cryptdevice=PARTUUID=f7f1b2b3-397b-4e22-9347-f52fae5a2af0:root root=/dev/mapper/root zswap.enabled=0 rootflags=subvol=@ rw rootfstype=btrfs"
+
+# Disable USB autosuspend for built-in usbcore (modprobe.d has no effect)
+KERNEL_CMDLINE[default]+=" usbcore.autosuspend=-1"

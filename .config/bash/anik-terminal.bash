@@ -136,3 +136,14 @@ fkill() {
 ports() { ss -tulpn 2>/dev/null; }
 
 cheat() { tldr "$@"; }
+
+# 6. Defense-in-depth fallback for Ghostty/agy mode-2027 width mismatch on Indic scripts:
+#    delegate interactive bash calls to ~/.local/share/anik-overrides/bin/agy even if PATH shifts.
+agy() {
+  local wrapper="$HOME/.local/share/anik-overrides/bin/agy"
+  if [[ -x $wrapper ]]; then
+    "$wrapper" "$@"
+    return
+  fi
+  command agy "$@"
+}

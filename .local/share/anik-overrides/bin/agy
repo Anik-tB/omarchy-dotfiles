@@ -1,0 +1,65 @@
+#!/bin/bash
+# Wrapper around agy for Ghostty sessions.
+# Placed in ~/.local/share/anik-overrides/bin so both omarchy-agent launchers
+# and interactive shells (via anik-terminal.bash) route TUI runs through
+# agy-ghostty-pty, keeping agy on WcWidth to match Ghostty's Indic cell grid.
+
+set -euo pipefail
+
+resolve_real_agy() {
+  local self_dir dir candidate cand_dir
+  if [[ ${BASH_SOURCE[0]} == */* ]]; then
+    self_dir=$(cd -- "${BASH_SOURCE[0]%/*}" && pwd -P)
+  else
+    self_dir=$(pwd -P)
+  fi
+
+  local -a path_dirs
+  IFS=: read -ra path_dirs <<< "${PATH:-/home/anik/.local/bin:/usr/local/bin:/usr/bin}"
+  for dir in "${path_dirs[@]}"; do
+    [[ -n $dir ]] || dir="."
+    candidate="${dir%/}/agy"
+    [[ -x $candidate && ! -d $candidate ]] || continue
+    cand_dir=$(cd -- "$dir" 2>/dev/null && pwd -P) || continue
+    [[ $cand_dir == "$self_dir" ]] && continue
+    printf '%s\n' "$candidate"
+    return 0
+  done
+
+  printf '%s\n' "/home/anik/.local/bin/agy"
+}
+
+real_agy=$(resolve_real_agy)
+shim="/home/anik/.local/share/anik-overrides/bin/agy-ghostty-pty"
+
+if [[ -t 0 && -t 1 && ${TERM_PROGRAM:-} == ghostty && -z ${TMUX:-} && -x $shim ]]; then
+  skip_next=0
+  for arg in "$@"; do
+    if (( skip_next )); then
+      skip_next=0
+      continue
+    fi
+    case $arg in
+      -h|--help|--version|-p|--print|--prompt|--print=*|--prompt=*)
+        exec "$real_agy" "$@"
+        ;;
+      --add-dir|--agent|--conversation|-r|--resume|--effort|-i|--prompt-interactive|--input-format|--json-schema|--log-file|--mode|--model|--output-format|--print-timeout|--project|--settings)
+        skip_next=1
+        ;;
+      --)
+        break
+        ;;
+      -*)
+        ;;
+      acp|agent|agents|changelog|conversations|help|install|login|logout|mcp|mic-serve|models|plugin|plugins|remote-control|update|usage)
+        exec "$real_agy" "$@"
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+  exec "$shim" "$real_agy" "$@"
+fi
+
+exec "$real_agy" "$@"
