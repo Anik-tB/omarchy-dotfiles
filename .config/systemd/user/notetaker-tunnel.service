@@ -6,6 +6,8 @@ Wants=notetaker-server.service
 [Service]
 WorkingDirectory=/home/anik/Projects/NoteTaker/server
 ExecStart=/home/anik/Projects/NoteTaker/server/tunnel-runner.sh
+SuccessExitStatus=SIGTERM 143
+TimeoutStopSec=5s
 Restart=on-failure
 RestartSec=5
 

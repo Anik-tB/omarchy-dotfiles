@@ -200,7 +200,7 @@ Panel {
   // rerouted to another output, shows up as exactly that.
   onSinkChanged: {
     if (sink && sink.id === pendingSinkId) pendingSinkId = null
-    resolveVolumeSink()
+    Qt.callLater(root.resolveVolumeSink)
   }
   onNodesChanged: volumeSinkResolveTimer.restart()
 
