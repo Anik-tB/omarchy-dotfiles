@@ -36,6 +36,10 @@ o.bind("SUPER + T", "Toggle window floating/tiling (centered)", "~/.config/hypr/
 hl.unbind("SUPER + O")
 o.bind("SUPER + O", "Pop window out (float & pin, centered)", "~/.config/hypr/scripts/toggle-float-center --pop 50 60")
 
+-- Guard SUPER+J so toggling split only runs on dwindle workspaces and never
+-- raises "no such layoutmsg for scrolling" on scrolling workspaces.
+o.rebind("SUPER + J", "Toggle window split", "~/.config/hypr/scripts/toggle-split")
+
 -- Dictation keys from before Alt + Space and Right Alt became the defaults.
 -- Remove these lines to give the keys back to applications.
 if o.dictation_installed and o.dictation_installed() then

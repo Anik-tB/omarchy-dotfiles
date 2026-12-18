@@ -1,0 +1,14 @@
+#!/bin/bash
+# Super+J: toggle window split on dwindle (tiling) workspaces only.
+# Hyprland raises a Lua runtime error ("no such layoutmsg for scrolling")
+# if togglesplit is dispatched on non-dwindle layouts.
+
+read -r WORKSPACE LAYOUT < <(hyprctl activeworkspace -j | jq -r '"\(.id // "") \(.tiledLayout // "")"')
+[[ $LAYOUT == "dwindle" ]] || exit 0
+
+if command -v omarchy-hyprland-workspace-layout-current >/dev/null 2>&1 && [[ $WORKSPACE =~ ^[0-9]+$ ]]; then
+  MODE=$(omarchy-hyprland-workspace-layout-current "$WORKSPACE" 2>/dev/null || true)
+  [[ -z $MODE || $MODE == "dwindle" ]] || exit 0
+fi
+
+hyprctl dispatch 'hl.dsp.layout("togglesplit")' >/dev/null
