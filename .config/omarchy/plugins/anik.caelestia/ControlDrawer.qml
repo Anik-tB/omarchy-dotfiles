@@ -7,7 +7,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.Commons as Commons
 
-// Midnight Velvet Purple Control Center: Hero Connectivity + Glowing Violet Capsule Sliders + Compact Quick Dock.
+// Liquid Glass Control Center: Hero Connectivity + Glowing Accent Capsule Sliders + Compact Quick Dock.
 Item {
   id: root
 
@@ -438,7 +438,7 @@ Item {
     }
   }
 
-  // Sleek Horizontal Glowing Purple Glass Slider Capsule (zero cut text, crisp over white)
+  // Sleek Horizontal Glowing Accent Glass Slider Capsule (zero cut text, crisp over white)
   component GlassSliderCapsule: Rectangle {
     id: gsc
     property string iconText: ""
@@ -823,7 +823,7 @@ Item {
       }
     }
 
-    // ── MAIN PURPLE LIQUID GLASS CONTROL CENTER ───────────────────────────
+    // ── MAIN LIQUID GLASS CONTROL CENTER ───────────────────────────
     Loader {
       id: ctlMainLoader
       Layout.fillWidth: true
@@ -999,7 +999,7 @@ Item {
         }
       }
 
-      // 2. SLEEK HORIZONTAL GLOWING VIOLET CAPSULE SLIDERS (no bright white blocks!)
+      // 2. SLEEK HORIZONTAL GLOWING ACCENT CAPSULE SLIDERS (no bright white blocks!)
       GlassSliderCapsule {
         barH: 48
         labelText: "Output Volume"

@@ -7,7 +7,7 @@ Canvas {
 
   property var samples: []
   property real maxValue: 1.0
-  property color strokeColor: "#a08ae6"
+  property color strokeColor: "#9ea49b"
   property real lineWidth: 2
   property bool filled: true
 

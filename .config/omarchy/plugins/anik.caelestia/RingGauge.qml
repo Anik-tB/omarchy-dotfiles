@@ -8,12 +8,12 @@ Item {
 
   property real value: 0        // 0..1
   property real strokeWidth: 4
-  property color arcColor: "#a08ae6"
-  property color trackColor: "#252038"
+  property color arcColor: "#9ea49b"
+  property color trackColor: "#1d201d"
   property string label: ""
   property string valueText: ""
-  property color textColor: "#e6e2f7"
-  property color labelColor: "#9a94b8"
+  property color textColor: "#dee1c8"
+  property color labelColor: "#89974a"
   property string fontFamily: "CaskaydiaMono Nerd Font"
   property real size: 70
 

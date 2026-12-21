@@ -10,25 +10,25 @@ import qs.Commons as Commons
 QtObject {
   id: palette
 
-  property color background: "#14111e"
-  property color surface: "#1e1a2c"       // lighter_background
-  property color deep: "#0f0d17"          // dark_background: floating islands
-  property color outline: "#2e2842"       // selection: pill hairlines
-  property color accent: "#a08ae6"        // active workspace, rings
-  property color text: "#c5bfe2"          // foreground
-  property color textBright: "#e6e2f7"    // bright_foreground
-  property color textDim: "#6b6590"       // dark_foreground
-  property color muted: "#6e6893"         // empty workspaces, muted icons
-  property color alert: "#e2687f"
-  property color warn: "#e59a7a"          // orange: busy, not critical
-  property color yellow: "#e6c58f"
-  property color green: "#8fd4b4"
-  property color cyan: "#73c6e2"
-  property color blue: "#7d95f5"
-  property color magenta: "#c29af0"
-  property color brightCyan: "#93d6ec"
-  property color brightBlue: "#9cadf8"
-  property color brightMagenta: "#d4b6f6"
+  property color background: "#040704"
+  property color surface: "#1d201d"       // lighter_background
+  property color deep: "#020402"          // dark_background: floating islands
+  property color outline: "#1d201d"       // selection: pill hairlines
+  property color accent: "#9ea49b"        // active workspace, rings
+  property color text: "#d3d7b5"          // foreground
+  property color textBright: "#dee1c8"    // bright_foreground
+  property color textDim: "#585d58"       // dark_foreground
+  property color muted: "#585d58"         // empty workspaces, muted icons
+  property color alert: "#ee585d"
+  property color warn: "#ee585d"          // orange: busy, not critical
+  property color yellow: "#d3dd2c"
+  property color green: "#8fa20a"
+  property color cyan: "#7d7a56"
+  property color blue: "#9ea49b"
+  property color magenta: "#82887f"
+  property color brightCyan: "#89974a"
+  property color brightBlue: "#b8beb5"
+  property color brightMagenta: "#cdd2ca"
 
   // Bar-specific tone scale tracks shell.toml [bar] + [popups] and keeps the
   // entire strip in one cohesive obsidian / ice-lavender / Morpho family.

@@ -3,7 +3,7 @@
 # Anik screensaver runner. Started by Omarchy's stock launcher through the
 # ~/.local/bin/omarchy-screensaver override. Plays the
 # Omarchy logo from ~/.config/omarchy/branding/screensaver.txt through a
-# curated set of ttfx effects, every one recoloured in the Anik morpho violet
+# curated set of ttfx effects, every one recoloured in the Anik Obsidian Moss & Smoked Mineral Ash
 # palette, then holds the finished logo for a beat before the next effect.
 # Omarchy branding art stays in place, so the stock screensaver shows it too.
 
@@ -11,8 +11,8 @@ ART=~/.config/omarchy/branding/screensaver.txt
 HOLD_SECONDS=4
 
 # Anik palette, deep -> light (vertical gradients put the first stop at the bottom)
-FINAL=(5b4bb0 7d95f5 a08ae6 e2d8fb f7f4fe)
-INK=2e2366 INDIGO=5b4bb0 BLUE=7d95f5 VIOLET=a08ae6 LILAC=e2d8fb PEARL=f7f4fe ORCHID=c29af0 WHITE=ffffff
+FINAL=(585d58 767c74 9ea49b b8beb5 dee1c8)
+INK=1d201d INDIGO=747f11 BLUE=89974a VIOLET=9ea49b LILAC=d3d7b5 PEARL=dee1c8 ORCHID=cdd2ca WHITE=ffffff
 
 EFFECTS=(
   beams binarypath blackhole bubbles burn colorshift crumble decrypt errorcorrect expand
@@ -40,12 +40,12 @@ effect_args() {
   overflow) echo "${final[@]} --overflow-gradient-stops $INDIGO $VIOLET $ORCHID" ;;
   rain) echo "${final[@]} --rain-colors $LILAC $VIOLET $BLUE $INDIGO $ORCHID" ;;
   rings) echo "${final[@]} --ring-colors $VIOLET $ORCHID $BLUE $LILAC" ;;
-  smoke) echo "${final[@]} --smoke-gradient-stops $INK $INDIGO $VIOLET --starting-color 4a3f6b" ;;
+  smoke) echo "${final[@]} --smoke-gradient-stops $INK $INDIGO $VIOLET --starting-color 585d58" ;;
   swarm) echo "${final[@]} --base-color $VIOLET $BLUE --flash-color $ORCHID" ;;
   synthgrid) echo "--grid-gradient-stops $INK $VIOLET $ORCHID --text-gradient-stops ${FINAL[*]}" ;;
   thunderstorm) echo "${final[@]} --lightning-color $PEARL --glowing-text-color $ORCHID --spark-glow-color $LILAC" ;;
   unstable) echo "${final[@]} --unstable-color $ORCHID" ;;
-  vhstape) echo "${final[@]} --glitch-line-colors $WHITE $ORCHID $VIOLET --glitch-wave-colors $WHITE $BLUE --noise-colors 161229 4a3f6b $VIOLET $PEARL" ;;
+  vhstape) echo "${final[@]} --glitch-line-colors $WHITE $ORCHID $VIOLET --glitch-wave-colors $WHITE $BLUE --noise-colors 040704 585d58 $VIOLET $PEARL" ;;
   waves) echo "${final[@]} --wave-gradient-stops $INDIGO $VIOLET $ORCHID $PEARL" ;;
   *) echo "${final[@]}" ;;
   esac
@@ -64,7 +64,7 @@ exit_screensaver() {
 
 trap exit_screensaver SIGINT SIGTERM SIGHUP SIGQUIT
 
-printf '\033]11;rgb:14/11/1e\007' # theme ink-violet background
+printf '\033]11;rgb:04/07/04\007' # theme ink-violet background
 printf '\033[?25l'                 # hide the text cursor
 
 hyprctl eval 'hl.config({ cursor = { invisible = true } })' &>/dev/null || hyprctl keyword cursor:invisible true &>/dev/null

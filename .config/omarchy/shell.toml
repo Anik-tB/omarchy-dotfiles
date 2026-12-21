@@ -3,24 +3,24 @@ base-size = 16
 
 [popups]
 background-alpha = 0.58
-border-alpha     = 0.24
+border-alpha     = 0.28
 
 [tooltip]
-background-alpha = 0.70
-border-alpha     = 0.26
+background-alpha = 0.72
+border-alpha     = 0.30
 
 [notifications]
 background-alpha = 0.64
-border-alpha     = 0.24
+border-alpha     = 0.28
 
 [launcher]
-background-alpha          = 0.64
-border-alpha              = 0.24
-scrim-alpha               = 0.36
-selected-background-alpha = 0.38
+background-alpha          = 0.62
+border-alpha              = 0.28
+scrim-alpha               = 0.34
+selected-background-alpha = 0.56
 
 [menu]
-background-alpha          = 0.64
-border-alpha              = 0.24
-scrim-alpha               = 0.36
-selected-background-alpha = 0.38
+background-alpha          = 0.62
+border-alpha              = 0.28
+scrim-alpha               = 0.34
+selected-background-alpha = 0.56

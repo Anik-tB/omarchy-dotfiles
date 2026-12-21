@@ -1823,7 +1823,7 @@ Item {
                         height: width
                         radius: width / 2
                         color: occ ? theme.barRam : theme.barMuted
-                        opacity: active ? 0 : (occ ? 0.88 : (wsMa.containsMouse ? 0.82 : 0.48))
+                        opacity: active ? 0 : (occ ? 0.92 : (wsMa.containsMouse ? 0.86 : 0.62))
                         Behavior on width { NumberAnimation { duration: Commons.Style.duration(140); easing.type: Easing.OutCubic } }
                         Behavior on opacity { NumberAnimation { duration: Commons.Style.duration(140) } }
                       }
@@ -1884,7 +1884,7 @@ Item {
                     width: 5
                     height: 5
                     radius: 2.5
-                    color: "#22c55e"
+                    color: theme.barBattery
                   }
 
                   PlainText {
@@ -2008,7 +2008,7 @@ Item {
                   height: 5
                   radius: 1
                   rotation: 45
-                  color: root.mediaPlaying ? "#22c55e" : theme.barActive
+                  color: root.mediaPlaying ? theme.barBattery : theme.barActive
                   opacity: 0.85
                 }
               }

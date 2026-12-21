@@ -1,46 +1,46 @@
-# Anik shell surfaces — Soft Amethyst & Lavender Liquid Glass.
-# Airy plum-slate translucency with soft lavender rims and luminous violet accents.
+# Anik shell surfaces — Obsidian Moss & Smoked Mineral Ash Liquid Glass.
+# Clear bar, smoky charcoal-olive translucency (#141814), cream rims (#dee1c8), aesthetic silver-ash accents.
 
 [bar]
-background       = "#110E1E"
-background-alpha = 0.88
-text             = "#DDD6FE"
-active           = "#A78BFA"
+background       = "#0e120e"
+background-alpha = 0.0
+text             = "#dee1c8"
+active           = "#a8aea5"
 scale-with-font  = true
 size-horizontal  = 30
 size-vertical    = 28
 
 [hyprland]
-active-border            = "rgba(f5f0ffff) rgba(a78bfaee) rgba(8b5cf6ee) 45deg"
-active-border-foreground = "rgba(f5f0ffff) rgba(a78bfaee) rgba(8b5cf6ee) 45deg"
+active-border            = "rgba(dee1c8ff) rgba(9ea49bee) rgba(767c74ee) 45deg"
+active-border-foreground = "rgba(dee1c8ff) rgba(9ea49bee) rgba(767c74ee) 45deg"
 
 [controls]
-normal-color        = "#F6F2FF"
-normal-fill-alpha   = 0.08
-normal-border       = "#DDD6FE"
+normal-color        = "#dee1c8"
+normal-fill-alpha   = 0.10
+normal-border       = "#d3d7b5"
 normal-border-width = 1
-normal-border-alpha = 0.20
+normal-border-alpha = 0.24
 
-hover-cursor-color        = "#FFFFFF"
-hover-cursor-fill-alpha   = 0.16
-hover-cursor-border       = "#C4B5FD"
+hover-cursor-color        = "#ffffff"
+hover-cursor-fill-alpha   = 0.18
+hover-cursor-border       = "#cdd2ca"
 hover-cursor-border-width = 1
-hover-cursor-border-alpha = 0.65
+hover-cursor-border-alpha = 0.70
 
-focus-color        = "#FFFFFF"
-focus-fill-alpha   = 0.16
-focus-border       = "#C4B5FD"
+focus-color        = "#ffffff"
+focus-fill-alpha   = 0.18
+focus-border       = "#cdd2ca"
 focus-border-width = 1
-focus-border-alpha = 0.65
+focus-border-alpha = 0.70
 
-selected-color        = "#8B5CF6"
-selected-fill-alpha   = 0.36
-selected-border       = "#EDE9FE"
+selected-color        = "#5c625a"
+selected-fill-alpha   = 0.56
+selected-border       = "#cdd2ca"
 selected-border-width = 0
 selected-border-alpha = 0.85
 
 pressed-fill-alpha   = 0.28
-selection-fill-alpha = 0.36
+selection-fill-alpha = 0.56
 
 [spacing]
 scale = 1.0
@@ -50,85 +50,85 @@ scale-with-font = true
 base-size = 12
 
 [popups]
-background       = "#131022"
+background       = "#141814"
 background-alpha = 0.58
-text             = "#F6F2FF"
-border           = "#EDE9FE"
-border-alpha     = 0.26
-
-[tooltip]
-background       = "#131022"
-background-alpha = 0.70
-text             = "#F6F2FF"
-border           = "#EDE9FE"
+text             = "#dee1c8"
+border           = "#d3d7b5"
 border-alpha     = 0.28
 
+[tooltip]
+background       = "#141814"
+background-alpha = 0.72
+text             = "#dee1c8"
+border           = "#d3d7b5"
+border-alpha     = 0.30
+
 [notifications]
-background       = "#131022"
+background       = "#141814"
 background-alpha = 0.64
-text             = "#F6F2FF"
-border           = "#EDE9FE"
-border-alpha     = 0.26
-countdown        = "#A78BFA"
+text             = "#dee1c8"
+border           = "#d3d7b5"
+border-alpha     = 0.28
+countdown        = "#a8aea5"
 
 [launcher]
-background                = "#131022"
-background-alpha          = 0.64
-text                      = "#F6F2FF"
-border                    = "#EDE9FE"
-border-alpha              = 0.26
-scrim                     = "#080610"
+background                = "#141814"
+background-alpha          = 0.62
+text                      = "#dee1c8"
+border                    = "#d3d7b5"
+border-alpha              = 0.28
+scrim                     = "#040704"
 scrim-alpha               = 0.34
-selected-background       = "#8B5CF6"
-selected-background-alpha = 0.36
-selected-text             = "#FFFFFF"
-selected-border           = "#C4B5FD"
+selected-background       = "#545a52"
+selected-background-alpha = 0.56
+selected-text             = "#ffffff"
+selected-border           = "#cdd2ca"
 selected-border-alpha     = 0.72
 
 [menu]
-background                = "#131022"
-background-alpha          = 0.64
-text                      = "#F6F2FF"
-border                    = "#EDE9FE"
-border-alpha              = 0.26
-scrim                     = "#080610"
+background                = "#141814"
+background-alpha          = 0.62
+text                      = "#dee1c8"
+border                    = "#d3d7b5"
+border-alpha              = 0.28
+scrim                     = "#040704"
 scrim-alpha               = 0.34
-selected-background       = "#8B5CF6"
-selected-background-alpha = 0.36
-selected-text             = "#FFFFFF"
-selected-border           = "#C4B5FD"
+selected-background       = "#545a52"
+selected-background-alpha = 0.56
+selected-text             = "#ffffff"
+selected-border           = "#cdd2ca"
 selected-border-alpha     = 0.72
 
 [polkit]
-background       = "#131022"
+background       = "#141814"
 background-alpha = 0.84
-text             = "#F6F2FF"
-text-error       = "#FB7185"
-border           = "#EDE9FE"
-border-error     = "#FB7185"
+text             = "#dee1c8"
+text-error       = "#ff676a"
+border           = "#d3d7b5"
+border-error     = "#ff676a"
 border-alpha     = 0.34
-scrim            = "#080610"
+scrim            = "#040704"
 scrim-alpha      = 0.42
-accent           = "#A78BFA"
+accent           = "#a8aea5"
 
 [lock]
-background       = "#131022"
-background-alpha = 0.58
-text             = "#F6F2FF"
-placeholder      = "#968CC0"
-text-error       = "#FB7185"
-border           = "#EDE9FE"
-border-active    = "#A78BFA"
-border-error     = "#FB7185"
-border-alpha     = 0.35
-selection        = "#8B5CF6"
-selection-alpha  = 0.42
+background       = "#141814"
+background-alpha = 0.56
+text             = "#dee1c8"
+placeholder      = "#89974a"
+text-error       = "#ff676a"
+border           = "#d3d7b5"
+border-active    = "#a8aea5"
+border-error     = "#ff676a"
+border-alpha     = 0.34
+selection        = "#787e76"
+selection-alpha  = 0.45
 
 [image-picker]
-scrim                   = "#080610"
+scrim                   = "#040704"
 scrim-alpha             = 0.48
-text                    = "#F6F2FF"
-selected-border         = "#A78BFA"
+text                    = "#dee1c8"
+selected-border         = "#a8aea5"
 selected-border-alpha   = 1.0
-unselected-border       = "#EDE9FE"
+unselected-border       = "#d3d7b5"
 unselected-border-alpha = 0.30

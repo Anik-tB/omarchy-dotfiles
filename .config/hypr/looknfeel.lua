@@ -13,10 +13,10 @@ hl.config({
         gaps_out = 4,
         border_size = 2,
         resize_on_border = true,
-        -- The theme's full-strength gradient: violet → butterfly blue → orchid,
+        -- Theme gradient: sage-cream -> mineral ash -> smoked ash,
         -- matching the bar, popups and notification borders.
         col = {
-            active_border = { colors = { "rgba(a08ae6ee)", "rgba(7d95f5ee)", "rgba(c29af0ee)" }, angle = 45 },
+            active_border = { colors = { "rgba(dee1c8ff)", "rgba(9ea49bee)", "rgba(767c74ee)" }, angle = 45 },
         },
         -- layout = "scrolling",
     },

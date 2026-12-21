@@ -11,7 +11,7 @@ Shape {
   id: root
 
   property real radius: 18
-  property color fillColor: "#0f0d17"
+  property color fillColor: "#040704"
   property int corner: 0
 
   implicitWidth: radius

@@ -6,11 +6,11 @@ Rectangle {
 
   property string iconText: ""
   property string labelText: ""
-  property color baseColor: "#1e1a2c"
-  property color hoverColor: "#2a2440"
-  property color dangerColor: "#e2687f"
-  property color textColor: "#e6e2f7"
-  property color subColor: "#9a94b8"
+  property color baseColor: "#1d201d"
+  property color hoverColor: "#282c28"
+  property color dangerColor: "#ee585d"
+  property color textColor: "#dee1c8"
+  property color subColor: "#89974a"
   property string fontFamily: "CaskaydiaMono Nerd Font"
   property string iconFont: "CaskaydiaMono Nerd Font"
   property color borderColor: Qt.rgba(textColor.r, textColor.g, textColor.b, 0.16)
