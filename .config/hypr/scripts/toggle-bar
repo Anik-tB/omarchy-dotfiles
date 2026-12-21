@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Toggle live between your previous Omarchy bar (default: anik.bar) and anik.caelestia.
+# Preserves your entire bar.layout untouched when switching back and forth.
+
+SHELL_JSON="$HOME/.config/omarchy/shell.json"
+STATE_DIR="$HOME/.local/state/omarchy"
+PREV_FILE="$STATE_DIR/prev-bar-id"
+CAELESTIA_ID="anik.caelestia"
+DEFAULT_BAR="anik.bar"
+
+mkdir -p "$STATE_DIR"
+
+current="$(jq -r '.bar.id // "omarchy.bar"' "$SHELL_JSON" 2>/dev/null || echo "$DEFAULT_BAR")"
+
+if [[ "$current" == "$CAELESTIA_ID" ]]; then
+  target="$DEFAULT_BAR"
+  if [[ -f "$PREV_FILE" ]]; then
+    saved="$(tr -d '[:space:]' < "$PREV_FILE")"
+    if [[ -n "$saved" && "$saved" != "$CAELESTIA_ID" ]]; then
+      target="$saved"
+    fi
+  fi
+  omarchy bar use "$target" >/dev/null
+  command -v omarchy-notification-send >/dev/null 2>&1 && omarchy-notification-send "Bar Switched" "Back to $target" || true
+else
+  printf '%s\n' "$current" > "$PREV_FILE"
+  omarchy bar use "$CAELESTIA_ID" >/dev/null
+  command -v omarchy-notification-send >/dev/null 2>&1 && omarchy-notification-send "Bar Switched" "Caelestia Bar active  (Super + Alt + X to revert)" || true
+fi

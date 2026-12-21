@@ -2,8 +2,8 @@
 -- HP EliteBook 830 G5 | Intel UHD 620 | 16 GB RAM
 -- Goal: smooth, responsive, battery-conscious
 
--- Custom lavender-violet cursor matching the Anik theme (#a08ae6), size 30.
-hl.env("XCURSOR_THEME", "Anik-Violet")
+-- Custom emerald-green cursor (#22c55e), size 30.
+hl.env("XCURSOR_THEME", "Anik-Green")
 hl.env("XCURSOR_SIZE", "30")
 hl.env("HYPRCURSOR_SIZE", "30")
 
@@ -201,11 +201,24 @@ hl.animation({
     style = "slidefadevert 12%",
 })
 
--- Frosted-glass bar islands: blur behind the Omarchy bar only, never behind
--- windows. ignore_alpha skips the bar's clear strip so only the islands blur.
+-- Frosted-glass shell overlays: blur behind bar/popups/menus/notifications/OSD,
+-- never behind normal application windows.
 o.window(".*", { no_blur = true })
 hl.layer_rule({ match = { namespace = "omarchy-bar" }, blur = true, ignore_alpha = 0.3 })
-hl.layer_rule({ match = { namespace = "omarchy-notifications" }, blur = true, ignore_alpha = 0.3 })
+hl.layer_rule({ match = { namespace = "omarchy-notifications" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ match = { namespace = "^anik-caelestia-shell$" }, blur = true, ignore_alpha = 0.12 })
+for _, ns in ipairs({
+  "omarchy-menu",
+  "omarchy-clipboard",
+  "omarchy-emojis",
+  "omarchy-osd",
+  "omarchy-polkit",
+  "omarchy-reminders",
+  "omarchy-keyboard-panel",
+  "omarchy-network-qr",
+}) do
+  hl.layer_rule({ match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0.15 })
+end
 
 -- Opt another application in to Omarchy's standard transparency.
 -- Find its class with: hyprctl clients

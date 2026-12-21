@@ -137,7 +137,7 @@ Item {
   property bool foregroundAnimationWanted: true
   readonly property bool foregroundAnimationEnabled: foregroundAnimationWanted && !consoleFading
   property color background: Commons.Color.bar.background
-  readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.35))
+  readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.88))
   // Anik: full theme palette (colors.toml), shared with the anik.* widgets.
   AnikPalette { id: themePalette }
   property color urgent: themePalette.barRose

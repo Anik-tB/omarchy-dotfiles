@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "anik.caelestia",
+  "name": "Caelestia Bar",
+  "version": "1.0.0",
+  "author": "Anik",
+  "description": "Classic Caelestia-style top bar and liquid concave-corner drawer shell (Dashboard, Media+Cava+Lyrics, System, Weather, Control Center, Session) that follows Omarchy themes live.",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "Bar.qml"
+  }
+}

@@ -31,6 +31,25 @@ require("hypr.overrides")
 -- Toggle config flags dynamically.
 require("default.hypr.toggles")
 
+-- Apple Liquid Glass blur behind translucent shell overlays while keeping text legible.
+hl.config({
+  decoration = {
+    blur = {
+      enabled = true,
+      size = 8,
+      passes = 3,
+      new_optimizations = true,
+      xray = false,
+      contrast = 1.04,
+      brightness = 0.85,
+      noise = 0.012,
+      vibrancy = 0.52,
+      vibrancy_darkness = 0.45,
+      popups = true,
+    },
+  },
+})
+
 -- Add any other personal Hyprland configuration below.
 -- o.window("qemu", { workspace = "5" })
 

@@ -55,3 +55,6 @@ o.bind("SUPER + ALT + M", "Restore minimized window", "~/.config/hypr/scripts/un
 
 -- Pause/resume screen recording (stop stays on ALT + PRINT)
 o.bind("CTRL + ALT + PRINT", "Pause/resume screen recording", "anik-screenrecord-pause toggle")
+
+-- Toggle live between your current bar (anik.bar) and custom Caelestia bar
+o.bind("SUPER + ALT + X", "Toggle Caelestia bar", "~/.config/hypr/scripts/toggle-bar")

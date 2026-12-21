@@ -82,9 +82,9 @@ Item {
 
   readonly property bool critical: row.urgency === 2
   readonly property color dimColor: Qt.darker(Commons.Color.notifications.text, 1.4)
-  // Anik: body is the text colour at 72%, so it reads on the glass.
+  // Anik: body is the text colour at 84%, so it reads crisply over bright windows too.
   readonly property color bodyColor: Qt.rgba(Commons.Color.notifications.text.r, Commons.Color.notifications.text.g,
-                                             Commons.Color.notifications.text.b, 0.72)
+                                             Commons.Color.notifications.text.b, 0.84)
   readonly property color accentColor: critical ? Commons.Color.urgent
                                                : (row.urgency === 0 ? dimColor : Commons.Color.notifications.countdown)
   readonly property bool hasBody: String(row.body || "").length > 0

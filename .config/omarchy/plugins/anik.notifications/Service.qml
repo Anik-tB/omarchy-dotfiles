@@ -800,6 +800,7 @@ Item {
   // goes on the next tick instead: removing it from inside the delegate
   // handler that dismissed it would destroy that delegate mid-call.
   property var leaving: ({})
+  property var skipHistoryKeys: ({})
 
   function closeToast(key, reason, instant) { closeToasts([key], reason, instant) }
 
@@ -889,8 +890,13 @@ Item {
     delete heights[key]
     delete widths[key]
     delete fresh[key]
+    var skipHist = !!skipHistoryKeys[key]
+    if (skipHist) delete skipHistoryKeys[key]
     // A placeholder (the empty-history notice) was never recorded.
-    if (key.indexOf("placeholder") !== 0) storeClose(key, reason)
+    if (key.indexOf("placeholder") !== 0) {
+      if (skipHist) storeDrop(key)
+      else storeClose(key, reason)
+    }
     layoutRevision += 1
   }
 
@@ -1366,6 +1372,7 @@ Item {
   // A file is written only once it has been read, so startup never
   // overwrites what the last session left; its loader saves again.
   function flushStore() {
+    saveTimer.stop()
     if (unsaved.live && liveLoaded) {
       delete unsaved.live
       liveFile.setText(Store.serialise(liveEntries))
@@ -1588,11 +1595,34 @@ Item {
       })
       if (service.historyEntries.length === before) return "none"
       service.saveSoon("history")
+      service.flushStore()
       return "ok"
     }
     function clearHistory(): string {
+      for (var lk in service.leaving) service.skipHistoryKeys[lk] = true
       service.historyEntries = []
       service.saveSoon("history")
+      service.flushStore()
+      return "ok"
+    }
+    function clearAllAndHistory(): string {
+      var keys = Object.keys(service.liveKeys)
+      for (var i = 0; i < keys.length; i++) service.skipHistoryKeys[keys[i]] = true
+      service.liveEntries = []
+      service.historyEntries = []
+      service.clearAll("dismissed", true)
+      service.saveSoon("live")
+      service.saveSoon("history")
+      service.flushStore()
+      return "ok"
+    }
+    function dismissKey(key: string): string {
+      var k = String(key || "")
+      if (!k || !service.liveKeys[k]) return "none"
+      service.skipHistoryKeys[k] = true
+      service.storeDrop(k)
+      service.closeToast(k, "dismissed", true)
+      service.flushStore()
       return "ok"
     }
 
@@ -1669,7 +1699,7 @@ Item {
       anchors { top: true; bottom: true; right: true }
       implicitWidth: clipper.width + Style.space(10)
 
-      mask: Region { item: surface.showingNotifications ? deck : null }
+      mask: Region { item: surface.showingNotifications && toasts.count > 0 ? deck : null }
 
       Item {
         focus: surface.takesKeyboard
@@ -1812,29 +1842,34 @@ Item {
               // A hidden output collapses child visibility; its measurements
               // must not overwrite the visible deck's sizes.
               function scheduleSizeCommit() {
-                if (!surface.showingNotifications) return
+                if (!surface.showingNotifications || !model) return
                 var key = String(model.key || "")
+                if (!key) return
                 if (service.arriving === key) {
                   service.noteSize(key, targetWidth, targetHeight)
                   return
                 }
                 // Defer layout commit past the current binding evaluation to avoid
                 // feedback loops between card size, placements, and deedArea.shown.
+                var svc = service
+                var surf = surface
+                var card = toastCard
                 Qt.callLater(function() {
-                  if (toastCard && surface.showingNotifications && service.rowIndexFor(key) >= 0)
-                    service.noteSize(key, toastCard.targetWidth, toastCard.targetHeight)
+                  if (!svc || !surf || !card || !surf.showingNotifications) return
+                  if (svc.rowIndexFor(key) >= 0)
+                    svc.noteSize(key, card.targetWidth, card.targetHeight)
                 })
               }
               onTargetWidthChanged: scheduleSizeCommit()
               onTargetHeightChanged: scheduleSizeCommit()
-              Component.onCompleted: if (surface.showingNotifications) service.noteSize(model.key, targetWidth, targetHeight)
+              Component.onCompleted: if (surface.showingNotifications && model) service.noteSize(model.key, targetWidth, targetHeight)
 
               // Re-report this display's clamped size when the deck moves here
               // (e.g. after unplugging a wider display).
               Connections {
                 target: surface
                 function onShowingNotificationsChanged() {
-                  if (surface.showingNotifications)
+                  if (surface && surface.showingNotifications && toastCard && toastCard.model)
                     service.noteSize(toastCard.model.key, toastCard.targetWidth, toastCard.targetHeight)
                 }
               }

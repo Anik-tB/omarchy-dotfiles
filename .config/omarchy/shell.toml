@@ -1,2 +1,26 @@
 [font]
 base-size = 16
+
+[popups]
+background-alpha = 0.58
+border-alpha     = 0.24
+
+[tooltip]
+background-alpha = 0.70
+border-alpha     = 0.26
+
+[notifications]
+background-alpha = 0.64
+border-alpha     = 0.24
+
+[launcher]
+background-alpha          = 0.64
+border-alpha              = 0.24
+scrim-alpha               = 0.36
+selected-background-alpha = 0.38
+
+[menu]
+background-alpha          = 0.64
+border-alpha              = 0.24
+scrim-alpha               = 0.36
+selected-background-alpha = 0.38
