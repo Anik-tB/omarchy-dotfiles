@@ -18,7 +18,6 @@
 .config/opencode
 .config/wireplumber
 .config/cava
-.config/nvim
 .config/gtk-3.0
 .config/folio
 .config/mise/config.toml
