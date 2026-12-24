@@ -19,6 +19,7 @@ Item {
   signal runAction(string cmd)
   signal seenNow()
   signal requestReload()
+  signal requestClose()
   signal requestToggleDnd()
   signal optimisticClear()
   signal optimisticDismiss(string key, string closedTs)
@@ -32,25 +33,6 @@ Item {
   implicitWidth: targetWidth
   implicitHeight: targetHeight
 
-  readonly property string openAppScript: Quickshell.env("HOME") + "/.config/omarchy/plugins/anik.notifications/open-app.sh"
-
-  function safeExecArgv(raw) {
-    if (!raw) return null
-    try {
-      var arr = JSON.parse(String(raw))
-      if (!Array.isArray(arr) || arr.length === 0) return null
-      var out = []
-      for (var i = 0; i < arr.length; i++) {
-        if (typeof arr[i] !== "string" && typeof arr[i] !== "number") return null
-        out.push(String(arr[i]))
-      }
-      if (!out[0] || out[0].charAt(0) === "-") return null
-      return out
-    } catch (e) {
-      return null
-    }
-  }
-
   function relTime(tsSec, nowMillis) {
     var sec = Math.max(0, Math.floor((nowMillis - Number(tsSec || 0) * 1000) / 1000))
     if (sec < 60) return "now"
@@ -59,13 +41,13 @@ Item {
     return Math.floor(sec / 86400) + "d"
   }
 
+  // The daemon knows how to reach the sender: the exact chat or terminal
+  // while the sender still answers, else its window, site or app.
   function openEntry(entry) {
-    var argv = safeExecArgv(entry.execArgv)
-    if (argv) {
-      Quickshell.execDetached(argv)
-    } else if (entry.app || entry.appIcon) {
-      Quickshell.execDetached([root.openAppScript, String(entry.app || ""), String(entry.appIcon || "")])
-    }
+    if (!entry || !entry.key) return
+    Quickshell.execDetached(["omarchy-shell", "notifications", "openEntry",
+                             String(entry.key), entry.isLive ? "" : String(entry.closedTs || "")])
+    root.requestClose()
   }
 
   function runNextDismiss() {

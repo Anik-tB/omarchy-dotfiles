@@ -178,6 +178,46 @@ Item {
   // ListModel role dangles once the server destroys it and crashes the next read.
   property var refs: ({})
   property int refsRevision: 0
+
+  // Anik: senders whose popup timed out (or was silenced) but whose entry is
+  // still in the notification centre. Kept open, so a click there can run the
+  // sender's own default action and land on the exact chat or terminal.
+  // moved: a sender's update has since put the same object on a newer card.
+  property var parked: ({})
+  readonly property int maxParked: 40
+
+  function hasDefaultAction(ref) {
+    var actions = (ref && ref.actions) || []
+    for (var i = 0; i < Math.min(actions.length, Security.MAX_ACTIONS); i++)
+      if (String(actions[i].identifier) === "default") return true
+    return false
+  }
+
+  function park(key) {
+    var ref = refs[key]
+    if (!ref || !hasDefaultAction(ref)) return false
+    delete refs[key]
+    refsRevision += 1
+    delete parked[key]   // re-added last, as the newest
+    parked[key] = { ref: ref, moved: false }
+    var keys = Object.keys(parked)
+    for (var i = 0; i < keys.length - maxParked; i++) unpark(keys[i])
+    return true
+  }
+
+  // Let go of a parked sender, telling it that its notification is over.
+  function unpark(key) {
+    var slot = parked[key]
+    if (!slot) return
+    delete parked[key]
+    if (slot.moved) return
+    try { slot.ref.expire() } catch (e) {}
+  }
+
+  function unparkAll() {
+    var keys = Object.keys(parked)
+    for (var i = 0; i < keys.length; i++) unpark(keys[i])
+  }
   property int keySeed: 0
 
   ListModel {
@@ -664,7 +704,7 @@ Item {
         // cannot overwrite this newer update in history.
         storeDrop(key)
       }
-      release(key)
+      if (Delivery.isEphemeral(row) || row.transient || !park(key)) release(key)
       // A replacement for a card already on screen leaves that card as it was;
       // one still waiting to be shown is gone, and so is its saved row.
       if (rowIndexFor(key) < 0) {
@@ -695,6 +735,7 @@ Item {
   function watchNotification(notification, key) {
     var reservation = liveKeys[key]
     notification.closed.connect(function() {
+      if (service.parked[key] && service.parked[key].ref === notification) delete service.parked[key]
       if (service.refs[key] !== notification) return
       delete service.refs[key]
       service.refsRevision += 1
@@ -714,6 +755,15 @@ Item {
       service.handleNotification(notification)
     }
     var schedule = function() {
+      // An update to a parked sender is news: it comes back as a new card.
+      var slot = service.parked[key]
+      if (slot && slot.ref === notification && !slot.moved) {
+        slot.moved = true
+        Qt.callLater(function() {
+          if (service.parked[key] === slot) service.handleNotification(notification)
+        })
+        return
+      }
       if (queued || service.liveKeys[key] !== reservation || service.refs[key] !== notification) return
       queued = true
       reservation.refresh = refresh
@@ -885,7 +935,9 @@ Item {
     var at = rowIndexFor(key)
     if (!liveKeys[key]) return
     releaseLive(key)
-    release(key, reason)
+    var stays = reason === "expired" && !skipHistoryKeys[key]
+                && at >= 0 && !toasts.get(at).transient
+    if (!stays || !park(key)) release(key, reason)
     if (at >= 0) toasts.remove(at)
     delete heights[key]
     delete widths[key]
@@ -979,7 +1031,7 @@ Item {
     var actions = (ref && ref.actions) || []
     for (var i = 0; i < Math.min(actions.length, Security.MAX_ACTIONS); i++)
       if (String(actions[i].identifier) === "default") return true
-    return !!(windowForPid(row.senderPid) || Markup.hostname(row.source) || String(row.link || ""))
+    return !!(windowForPid(row.senderPid) || siteOf(row) || String(row.link || ""))
   }
 
   // What the sender said can be done with this notification. A restored row
@@ -1021,16 +1073,18 @@ Item {
     closeToast(key, "activated")
   }
 
-  function invokeSenderAction(key, identifier) {
-    var ref = refs[key]
+  function invokeSenderAction(key, identifier, stored) {
+    var ref = refs[key] || (parked[key] ? parked[key].ref : null)
     if (!ref || !ref.actions) return false
     for (var i = 0; i < Math.min(ref.actions.length, Security.MAX_ACTIONS); i++) {
       if (String(ref.actions[i].identifier) === identifier) {
-        try { ref.actions[i].invoke() } catch (e) { return false }
         // Copied: the row goes with its card, before the sender answers.
         var at = rowIndexFor(key)
-        var row = at >= 0 ? toasts.get(at) : {}
-        raiseFor = { pid: Number(row.senderPid || 0), source: String(row.source || ""), app: String(row.app || "") }
+        var row = at >= 0 ? toasts.get(at) : (stored || {})
+        var want = { pid: Number(row.senderPid || 0), source: siteOf(row) || String(row.source || ""),
+                     app: String(row.app || row.appIcon || ""), site: siteOf(row) !== "" }
+        try { ref.actions[i].invoke() } catch (e) { return false }
+        raiseFor = want
         raiseUntil = Date.now() + 3000
         return true
       }
@@ -1051,6 +1105,10 @@ Item {
     var want = "0x" + address
     var pid = raiseFor.pid
     var own = windowsForSource(raiseFor.source).concat(windowsForSource(raiseFor.app))
+    // Anik: a site's tab may be in the background, its name in no title yet.
+    if (raiseFor.site) own = own.concat(openWindows().filter(function(w) {
+      return browserClasses.test(w.wmClass.toLowerCase())
+    }))
     if (pid) own = own.concat(openWindows().filter(function(w) { return w.pid === pid }))
     for (var i = 0; i < own.length; i++) {
       if (own[i].address !== want) continue
@@ -1198,6 +1256,53 @@ Item {
     Hyprland.dispatch('hl.dsp.focus({window = hl.get_window("address:' + win.address + '")})')
   }
 
+  // Anik: the site a web notification is from. Brave sends no app name and its
+  // site as a plain first line, which Markup.identify does not lift out.
+  function siteOf(row) {
+    var host = Markup.hostname(String(row.source || ""))
+    if (host || String(row.app || "")) return host
+    var m = String(row.body || "").match(/^\s*([^\s]+)[ \t]*\r?\n[ \t]*\r?\n/)
+    return m ? Markup.hostname(m[1]) : ""
+  }
+
+  // Bring the sender forward without its help: its window, its site, a link
+  // in the text, or the app itself, launched when it is not open.
+  function openSource(row) {
+    // Source first, link last: a Slack message quoting a link is still a
+    // Slack notification, and that link is clickable in its text.
+    var site = siteOf(row)
+    var win = windowForPid(row.senderPid) || windowForSource(site || row.source)
+    if (win) focusWindow(win)
+    else if (site) Security.openExternalUrl("https://" + site + "/")
+    else if (String(row.link || "")) Security.openExternalUrl(String(row.link))
+    else if (String(row.app || "") || String(row.appIcon || ""))
+      Util.execArgv([Qt.resolvedUrl("open-app.sh").toString().replace("file://", ""),
+                     String(row.app || ""), String(row.appIcon || "")])
+    else return false
+    return true
+  }
+
+  // A click in the notification centre, on a card still up or one in history.
+  function openStored(key, closedTs) {
+    if (liveKeys[key] && rowIndexFor(key) >= 0 && !leaving[key]) {
+      activate(key, true)
+      return true
+    }
+    var entry = null
+    for (var i = 0; i < historyEntries.length && !entry; i++)
+      if (String(historyEntries[i].key) === key
+          && (!closedTs || String(historyEntries[i].closed_ts) === closedTs)) entry = historyEntries[i]
+    var row = entry ? Store.restored(entry) : null
+    if (!row) return false
+    raiseUntil = 0
+    var argv = Security.parseExecArgv(row.execArgv)
+    if (argv) {
+      Util.execArgv(argv)
+      return true
+    }
+    return invokeSenderAction(key, "default", row) || openSource(row)
+  }
+
   // A click: Omarchy's own --exec command first, then the sender's default
   // action, then its window, then its site.
   function activate(key, instant) {
@@ -1215,19 +1320,7 @@ Item {
     }
 
     var handled = invokeSenderAction(key, "default")
-    if (!handled && row) {
-      // Source first, link last: a Slack message quoting a link is still a
-      // Slack notification, and that link is clickable in its text.
-      var win = windowForPid(row.senderPid) || windowForSource(row.source)
-      if (win) focusWindow(win)
-      else if (Markup.hostname(row.source))
-        Security.openExternalUrl("https://" + Markup.hostname(row.source) + "/")
-      else if (String(row.link || "")) Security.openExternalUrl(String(row.link))
-      // Anik: focus the app's window, or launch it when none is open.
-      else if (String(row.app || "") || String(row.appIcon || ""))
-        Util.execArgv([Qt.resolvedUrl("open-app.sh").toString().replace("file://", ""),
-                       String(row.app || ""), String(row.appIcon || "")])
-    }
+    if (!handled && row) openSource(row)
     closeToast(key, "activated", instant)
   }
 
@@ -1588,18 +1681,23 @@ Item {
     // Anik: for the anik.bell Notification Centre. History lives in memory
     // and is merged back from history.json, so it is edited here, not on disk.
     // An entry is named by its key and close time (seconds, as stored).
+    function openEntry(key: string, closedTs: string): string {
+      return service.openStored(String(key || ""), String(closedTs || "")) ? "ok" : "none"
+    }
     function removeHistory(key: string, closedTs: string): string {
       var before = service.historyEntries.length
       service.historyEntries = service.historyEntries.filter(function(e) {
         return !(String(e.key) === key && String(e.closed_ts) === closedTs)
       })
       if (service.historyEntries.length === before) return "none"
+      service.unpark(key)
       service.saveSoon("history")
       service.flushStore()
       return "ok"
     }
     function clearHistory(): string {
       for (var lk in service.leaving) service.skipHistoryKeys[lk] = true
+      service.unparkAll()
       service.historyEntries = []
       service.saveSoon("history")
       service.flushStore()
@@ -1610,6 +1708,7 @@ Item {
       for (var i = 0; i < keys.length; i++) service.skipHistoryKeys[keys[i]] = true
       service.liveEntries = []
       service.historyEntries = []
+      service.unparkAll()
       service.clearAll("dismissed", true)
       service.saveSoon("live")
       service.saveSoon("history")

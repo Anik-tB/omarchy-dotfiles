@@ -1671,6 +1671,7 @@ Item {
                 onRunAction: cmd => root.runDetached(cmd)
                 onSeenNow: bellSeen.at = Date.now()
                 onRequestReload: root.reloadNotifFiles()
+                onRequestClose: root.activeDrawer = ""
                 onRequestToggleDnd: root.toggleDnd()
                 onOptimisticClear: root.optimisticClearNotifs()
                 onOptimisticDismiss: (key, closedTs) => root.optimisticDismissNotif(key, closedTs)
