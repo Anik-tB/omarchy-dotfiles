@@ -1,0 +1,38 @@
+#!/usr/bin/python3
+"""Run Omarchy's own Antigravity collector, finding the sign-in under its new name.
+
+agy 1.6 keeps its sign-in in the keyring as "antigravity-unified"; Omarchy's
+collector still looks up "antigravity". This loads the packaged collector as
+it is and tries the new name first. Drop it once Omarchy looks there itself.
+"""
+
+import importlib.util
+import os
+import subprocess
+import sys
+from importlib.machinery import SourceFileLoader
+
+sys.dont_write_bytecode = True
+os.environ.setdefault("OMARCHY_PATH", "/usr/share/omarchy")
+COLLECTOR = os.path.join(os.environ["OMARCHY_PATH"], "bin", "omarchy-agent-usage-agy")
+
+check_output = subprocess.check_output
+
+
+def lookup(cmd, *args, **kwargs):
+  if list(cmd) == ["secret-tool", "lookup", "service", "gemini", "username", "antigravity"]:
+    try:
+      found = check_output([*cmd[:-1], "antigravity-unified"], *args, **kwargs)
+      if found.strip():
+        return found
+    except (OSError, subprocess.SubprocessError):
+      pass
+  return check_output(cmd, *args, **kwargs)
+
+
+subprocess.check_output = lookup
+
+loader = SourceFileLoader("omarchy_agent_usage_agy", COLLECTOR)
+module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+loader.exec_module(module)
+module.main()

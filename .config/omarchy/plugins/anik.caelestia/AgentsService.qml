@@ -29,6 +29,9 @@ Item {
   readonly property string home: Quickshell.env("HOME") || ""
   readonly property string usageDir: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/omarchy/agents/usage"
 
+  // Wraps omarchy-agent-usage-update so Antigravity's sign-in is found.
+  readonly property string updater: Qt.resolvedUrl("scripts/usage-update").toString().replace(/^file:\/\//, "")
+
   function _hasData(r) {
     if (!r || typeof r !== "object") return false
     var limits = Array.isArray(r.limits) ? r.limits : []
@@ -146,20 +149,15 @@ Item {
       if (String(p.status || "").toLowerCase().indexOf("expired") >= 0) continue
       ids.push(String(p.id))
     }
-    return ids
-  }
-
-  function _allActiveIds() {
-    var ids = []
-    for (var i = 0; i < providers.length; i++) {
-      if (providers[i] && providers[i].id) ids.push(String(providers[i].id))
-    }
+    // An empty record hides Antigravity, so keep checking it while it is hidden.
+    if (!providers.some(p => p && p.id === "agy")) ids.push("agy")
     return ids
   }
 
   function refresh(force, autoOnly) {
-    var ids = autoOnly ? _autoRefreshIds() : _allActiveIds()
-    if (ids.length === 0 && !force) return
+    // A manual refresh names no agent, which checks every one, hidden ones too.
+    var ids = autoOnly ? _autoRefreshIds() : []
+    if (ids.length === 0 && autoOnly) return
     if (refreshProc.running) {
       if (force || _pendingKind === "") {
         _pendingKind = force ? "force" : "limits"
@@ -167,7 +165,7 @@ Item {
       }
       return
     }
-    var cmd = ["omarchy-agent-usage-update"]
+    var cmd = [root.updater]
     if (force) cmd.push("--force")
     else cmd.push("--limits-only")
     for (var i = 0; i < ids.length; i++) cmd.push(ids[i])

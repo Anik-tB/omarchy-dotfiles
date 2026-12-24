@@ -1,0 +1,49 @@
+#!/bin/bash
+# omarchy-agent-usage-update, with Antigravity collected by ./agy-usage.
+# Takes the same arguments. Also linked as omarchy-agent-usage-update in
+# ~/.local/share/anik-overrides/bin, so everything that refreshes usage by
+# that name gets it.
+
+here=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+export OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
+# By full path: the bare name can lead back here.
+stock="$OMARCHY_PATH/bin/omarchy-agent-usage-update"
+usage_dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/agents/usage"
+mkdir -p "$usage_dir"
+
+flags=() except=() others=() agy=0 named=0 skip_agy=0
+while (( $# )); do
+  case $1 in
+  --except)
+    [[ -n ${2:-} ]] || { echo "--except needs an agent" >&2; exit 1; }
+    if [[ $2 == agy ]]; then skip_agy=1; else except+=(--except "$2"); fi
+    shift
+    ;;
+  --force | --limits-only) flags+=("$1") ;;
+  agy) agy=1 named=1 ;;
+  *) others+=("$1") named=1 ;;
+  esac
+  shift
+done
+(( named )) || agy=1
+(( skip_agy )) && agy=0
+
+status=0 others_pid=""
+if (( ! named || ${#others[@]} )); then
+  "$stock" "${flags[@]}" --except agy "${except[@]}" "${others[@]}" &
+  others_pid=$!
+fi
+
+if (( agy )); then
+  if record=$("$here/agy-usage" "${flags[@]}") && [[ -n $record ]] && jq -e . >/dev/null 2>&1 <<<"$record"; then
+    tmp=$(mktemp "$usage_dir/.agy.XXXXXX")
+    printf '%s\n' "$record" >"$tmp"
+    mv "$tmp" "$usage_dir/agy.json"
+  else
+    echo "omarchy-agent-usage-update: agy collector failed" >&2
+    status=1
+  fi
+fi
+
+[[ -z $others_pid ]] || wait "$others_pid" || status=1
+exit $status
