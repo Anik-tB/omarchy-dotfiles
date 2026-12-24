@@ -15,7 +15,9 @@ Item {
   property double nowMs: Date.now()
 
   readonly property real targetWidth: 416
-  readonly property real targetHeight: 590
+  property real maxHeight: 760
+  // Header, spacing and margins around the list take 74px.
+  readonly property real targetHeight: Math.round(Math.max(200, Math.min(maxHeight, agentList.contentHeight + 74)))
   implicitWidth: targetWidth
   implicitHeight: targetHeight
 
@@ -229,7 +231,9 @@ Item {
       }
 
       ListView {
+        id: agentList
         anchors.fill: parent
+        cacheBuffer: 4000  // keeps every card built, so contentHeight is exact
         visible: root.agents.providers.length > 0
         clip: true
         spacing: 11
@@ -485,7 +489,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                   }
                   PlainText {
-                    text: card.modelData.todayPrompts + " prompts"
+                    text: card.modelData.todayPrompts + (card.modelData.todayPrompts === 1 ? " prompt" : " prompts")
                     color: card.hasActivityToday ? root.pal.textBright : root.pal.textDim
                     font.family: root.pal.fontFamily
                     font.pixelSize: 11
@@ -510,7 +514,7 @@ Item {
                 }
 
                 PlainText {
-                  text: "Total: " + card.modelData.totalPrompts + " prompts · " + card.modelData.activeDays + " active days"
+                  text: "Total: " + card.modelData.totalPrompts + (card.modelData.totalPrompts === 1 ? " prompt · " : " prompts · ") + card.modelData.activeDays + (card.modelData.activeDays === 1 ? " active day" : " active days")
                   color: root.pal.textMuted
                   font.family: root.pal.fontFamily
                   font.pixelSize: 10

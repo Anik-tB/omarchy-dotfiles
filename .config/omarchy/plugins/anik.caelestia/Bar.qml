@@ -58,6 +58,10 @@ Item {
   // ── Shared Shell State ───────────────────────────────────────────────────
   // "", "dashboard", "control", "monitor", "agents", "traymenu", "window", "session", "notif"
   property string activeDrawer: ""
+  // The screen the open drawer belongs to. One at a time: two screens showing
+  // it would each grab focus and close the other's.
+  property string drawerScreen: ""
+  property string _nextDrawerScreen: ""
   property int requestedDashTab: 0
   property int dashSyncRev: 0
   property string dashOriginKind: "clock" // "clock" | "stats"
@@ -509,6 +513,7 @@ Item {
   property string tipText: ""
   property real tipCenterX: 0
   property var tipOwner: null
+  property string tipScreen: ""
 
   Timer {
     id: clearTipGraceTimer
@@ -519,7 +524,15 @@ Item {
     }
   }
 
+  function _focusedScreenName() {
+    var m = Hyprland.focusedMonitor
+    if (m && m.name) return String(m.name)
+    return Quickshell.screens.length > 0 ? String(Quickshell.screens[0].name) : ""
+  }
+
   onActiveDrawerChanged: {
+    drawerScreen = activeDrawer === "" ? "" : (_nextDrawerScreen || _focusedScreenName())
+    _nextDrawerScreen = ""
     clearTipGraceTimer.stop()
     tipOwner = null
     tipText = ""
@@ -529,6 +542,7 @@ Item {
     if (activeDrawer !== "") return
     clearTipGraceTimer.stop()
     tipOwner = owner
+    tipScreen = _focusedScreenName()
     tipText = String(text || "")
     tipCenterX = Number(cx || 0)
   }
@@ -593,7 +607,11 @@ Item {
 
   // Active window info via Wayland ToplevelManager
   readonly property var topLvl: ToplevelManager.activeToplevel
-  readonly property string activeWinTitle: topLvl ? String(topLvl.title || topLvl.appId || "") : ""
+  // Terminal programs animate a spinner at the front of the title, several
+  // frames a second. Without it the text holds still and the bar can rest.
+  readonly property string activeWinTitle: topLvl
+    ? String(topLvl.title || topLvl.appId || "").replace(/^[\u2800-\u28FF\u25D0-\u25D3\u25F4-\u25F7\u2722\u2733\u2736\u273B\u273D\u00B7*\s]+(?=\S)/, "")
+    : ""
 
   // Track if every screen is in true fullscreen (pause bar telemetry polling!)
   readonly property bool allFullscreen: {
@@ -1023,6 +1041,12 @@ Item {
     function toggleNotifications(): void { root.toggleDrawer("notif") }
     function toggleWindow(): void { root.toggleDrawer("window") }
     function toggleSession(): void { root.toggleDrawer("session") }
+    // Opens a drawer on a named screen, e.g. openOn agents eDP-1
+    function openOn(drawer: string, screen: string): void {
+      root.activeDrawer = ""
+      root._nextDrawerScreen = screen
+      root.toggleDrawer(drawer)
+    }
     function close(): void { root.activeDrawer = "" }
   }
 
@@ -1173,6 +1197,16 @@ Item {
       onTriggered: if (!ish.shown) ish.warm = false
     }
 
+    // Build each drawer once in the background shortly after start, so the
+    // first real open finds it compiled instead of stalling for over half a
+    // second. It is then dropped like any other closed drawer.
+    property int prewarmDelay: 2500
+    Timer {
+      interval: ish.prewarmDelay
+      running: true
+      onTriggered: if (!ish.shown && !ish.warm) { ish.warm = true; coolTimer.restart() }
+    }
+
     property real prog: shown ? 1 : 0
     Behavior on prog {
       NumberAnimation {
@@ -1197,36 +1231,19 @@ Item {
     visible: prog > 0.005
     opacity: shown ? Math.min(1, prog * 5.0) : Math.min(1, prog * 2.5)
 
-    Rectangle {
+    GlassPane {
       anchors.fill: parent
       radius: ish.curR
-      color: theme.glassShell
+      tint: theme.glassShell
+      sheen: theme.glassSheenTop
+      rimTop: theme.glassSheen
+      rimMid: theme.glassBorder
+      rimBot: theme.glassBorderBot
+    }
+
+    Item {
+      anchors.fill: parent
       clip: true
-
-      // Vertical Apple-style frosted specular sheen
-      Rectangle {
-        anchors.fill: parent
-        anchors.margins: 1
-        radius: Math.max(0, ish.curR - 1)
-        opacity: ish.contentAlpha
-        z: 4
-        gradient: Gradient {
-          GradientStop { position: 0.0; color: theme.glassSheenTop }
-          GradientStop { position: 0.24; color: theme.glassSheenMid }
-          GradientStop { position: 0.65; color: Qt.rgba(0, 0, 0, 0) }
-        }
-      }
-
-      // Studio Fresnel bevel rim (bright overhead catchlight with crisp visible bottom contour)
-      GlassRim {
-        cornerRadius: ish.curR
-        topColor: theme.glassSheen
-        midColor: theme.glassBorder
-        bottomColor: theme.glassBorderBot
-        midStop: 0.50
-        opacity: ish.contentAlpha
-        z: 6
-      }
 
       Item {
         id: innerHost
@@ -1282,36 +1299,32 @@ Item {
 
       property real fsProg: hasFullscreen ? 1 : 0
       Behavior on fsProg { NumberAnimation { duration: Commons.Style.duration(180); easing.type: Easing.OutCubic } }
+      readonly property string drawer: root.drawerScreen === screenName ? root.activeDrawer : ""
       readonly property real effBarH: root.barHidden ? 0 : root.barHeight * (1 - fsProg)
-
-      // Reserve ONLY the top bar height (windows reach full left/right/bottom edges)
-      PanelWindow {
-        screen: screenScope.modelData
-        visible: !root.barHidden
-        color: "transparent"
-        exclusionMode: ExclusionMode.Auto
-        anchors { top: true; left: true; right: true }
-        implicitHeight: root.barHeight
-        WlrLayershell.namespace: "anik-caelestia-reserve-top"
-        WlrLayershell.layer: WlrLayer.Bottom
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        mask: Region {}
-      }
 
       PanelWindow {
         id: overlayWin
         screen: screenScope.modelData
+        // One pixel tall while idle, so the desktop is not composited under a
+        // whole transparent screen. Unmapping it instead would rebuild its
+        // graphics context, and stall, on every open.
         visible: !root.barHidden
+        implicitHeight: busy || lingerTimer.running ? overlayRoot.height : 1
+        readonly property bool busy: screenScope.drawer !== "" || tipPill.visible
+          || dashShell.visible || ctlShell.visible || monShell.visible || agShell.visible
+          || trayMenuShell.visible || notifShell.visible || winShell.visible || sesShell.visible
+        onBusyChanged: if (!busy) lingerTimer.restart()
+        Timer { id: lingerTimer; interval: 600 }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        anchors { top: true; bottom: true; left: true; right: true }
+        anchors { top: true; left: true; right: true }
         WlrLayershell.namespace: "anik-caelestia-shell"
         WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.keyboardFocus: root.activeDrawer !== "" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: screenScope.drawer !== "" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         HyprlandFocusGrab {
-          active: root.activeDrawer !== ""
-          windows: [overlayWin]
+          active: screenScope.drawer !== ""
+          windows: [overlayWin, barWin]
           onCleared: root.activeDrawer = ""
         }
 
@@ -1320,7 +1333,6 @@ Item {
         Region { id: emptyMask }
         Region {
           id: activeMask
-          item: barStrip
           Region { item: dashShell.shown ? dashShell : null }
           Region { item: ctlShell.shown ? ctlShell : null }
           Region { item: monShell.shown ? monShell : null }
@@ -1331,15 +1343,18 @@ Item {
           Region { item: sesShell.shown ? sesShell : null }
         }
 
+        // Sized from the screen, not the window, which has no size until mapped.
         Item {
-          anchors.fill: parent
-          focus: root.activeDrawer !== ""
+          id: overlayRoot
+          width: screenScope.modelData ? screenScope.modelData.width : 1920
+          height: screenScope.modelData ? screenScope.modelData.height : 1080
+          focus: screenScope.drawer !== ""
           Keys.onEscapePressed: root.activeDrawer = ""
 
           // Crisp floating hover tooltip pill (only while no drawer is open)
           Rectangle {
             id: tipPill
-            readonly property bool shown: root.activeDrawer === "" && root.tipText !== "" && !screenScope.hasFullscreen
+            readonly property bool shown: screenScope.drawer === "" && root.tipText !== "" && root.tipScreen === screenScope.screenName && !screenScope.hasFullscreen
             property string displayTip: ""
             property bool glideActive: false
 
@@ -1365,13 +1380,16 @@ Item {
             height: 28
             x: Math.max(8, Math.min(parent.width - width - 8, Math.round(root.tipCenterX - width / 2)))
             radius: 12
-            color: theme.glassShell
+            color: "transparent"
 
-            GlassRim {
-              cornerRadius: 12
-              topColor: theme.glassSheen
-              midColor: theme.glassBorder
-              bottomColor: theme.glassBorderBot
+            GlassPane {
+              anchors.fill: parent
+              radius: 12
+              tint: theme.glassShell
+              sheen: theme.glassSheenTop
+              rimTop: theme.glassSheen
+              rimMid: theme.glassBorder
+              rimBot: theme.glassBorderBot
             }
 
             Behavior on opacity { NumberAnimation { duration: Commons.Style.duration(130); easing.type: Easing.OutCubic } }
@@ -1419,7 +1437,8 @@ Item {
           // ── DYNAMIC ISLAND + ICON-ORIGIN MORPHING DRAWERS ──────────────
           IslandShell {
             id: dashShell
-            shown: root.activeDrawer === "dashboard"
+            prewarmDelay: 2500
+            shown: screenScope.drawer === "dashboard"
             readonly property bool fromStats: root.dashOriginKind === "stats"
             originCenterX: fromStats
               ? (centerLeftRow.x + resPill.x + resPill.width / 2)
@@ -1435,6 +1454,7 @@ Item {
 
             Loader {
               id: dashLoader
+              asynchronous: !dashShell.shown
               active: dashShell.shown || dashShell.prog > 0.005 || dashShell.warm
               width: dashShell.dstW
               height: dashShell.dstH
@@ -1466,7 +1486,8 @@ Item {
 
           IslandShell {
             id: ctlShell
-            shown: root.activeDrawer === "control"
+            prewarmDelay: 2900
+            shown: screenScope.drawer === "control"
             originCenterX: {
               if (root.requestedControlPage === "audio") return rightBarRow.x + audioIcon.x + audioIcon.width / 2
               if (root.requestedControlPage === "wifi") return rightBarRow.x + wifiIcon.x + wifiIcon.width / 2
@@ -1486,6 +1507,7 @@ Item {
 
             Loader {
               id: ctlLoader
+              asynchronous: !ctlShell.shown
               active: ctlShell.shown || ctlShell.prog > 0.005 || ctlShell.warm
               width: ctlShell.dstW
               height: ctlShell.dstH
@@ -1538,7 +1560,8 @@ Item {
 
           IslandShell {
             id: monShell
-            shown: root.activeDrawer === "monitor"
+            prewarmDelay: 4100
+            shown: screenScope.drawer === "monitor"
             originCenterX: rightBarRow.x + monIcon.x + monIcon.width / 2
             dstW: monLoader.item ? monLoader.item.targetWidth : 348
             dstH: monLoader.item ? monLoader.item.targetHeight : 280
@@ -1548,11 +1571,13 @@ Item {
 
             Loader {
               id: monLoader
+              asynchronous: !monShell.shown
               active: monShell.shown || monShell.prog > 0.005 || monShell.warm
               width: monShell.dstW
               height: monShell.dstH
               sourceComponent: MonitorDrawer {
                 pal: theme
+                maxHeight: overlayRoot.height - monShell.dstY - 12
                 drawerOpen: monShell.shown
                 stayAwake: root.stayAwake
                 nightLight: root.nightLight
@@ -1568,7 +1593,8 @@ Item {
 
           IslandShell {
             id: agShell
-            shown: root.activeDrawer === "agents"
+            prewarmDelay: 3300
+            shown: screenScope.drawer === "agents"
             originCenterX: rightBarRow.x + agIcon.x + agIcon.width / 2
             dstW: agLoader.item ? agLoader.item.targetWidth : 416
             dstH: agLoader.item ? agLoader.item.targetHeight : 590
@@ -1578,12 +1604,14 @@ Item {
 
             Loader {
               id: agLoader
+              asynchronous: !agShell.shown
               active: agShell.shown || agShell.prog > 0.005 || agShell.warm
               width: agShell.dstW
               height: agShell.dstH
               sourceComponent: AgentsDrawer {
                 pal: theme
                 agents: agentsSvc
+                maxHeight: Math.min(820, overlayRoot.height - agShell.dstY - 12)
                 drawerOpen: agShell.shown
                 onRequestClose: root.activeDrawer = ""
               }
@@ -1592,7 +1620,7 @@ Item {
 
           IslandShell {
             id: trayMenuShell
-            shown: root.activeDrawer === "traymenu"
+            shown: screenScope.drawer === "traymenu"
             originCenterX: root.trayMenuAnchorX > 0 ? root.trayMenuAnchorX : (rightBarRow.x + 20)
             originW: 26
             originH: 26
@@ -1619,7 +1647,8 @@ Item {
 
           IslandShell {
             id: notifShell
-            shown: root.activeDrawer === "notif"
+            prewarmDelay: 3700
+            shown: screenScope.drawer === "notif"
             originCenterX: rightBarRow.x + bellIcon.x + bellIcon.width / 2
             dstW: notifLoader.item ? notifLoader.item.targetWidth : 356
             dstH: notifLoader.item ? notifLoader.item.targetHeight : 392
@@ -1629,6 +1658,7 @@ Item {
 
             Loader {
               id: notifLoader
+              asynchronous: !notifShell.shown
               active: notifShell.shown || notifShell.prog > 0.005 || notifShell.warm
               width: notifShell.dstW
               height: notifShell.dstH
@@ -1650,7 +1680,8 @@ Item {
 
           IslandShell {
             id: winShell
-            shown: root.activeDrawer === "window"
+            prewarmDelay: 4500
+            shown: screenScope.drawer === "window"
             originCenterX: leftBarRow.x + winPeek.x + Math.max(40, winPeek.width) / 2
             originW: Math.max(48, Math.min(224, winPeek.width))
             originH: 26
@@ -1663,6 +1694,7 @@ Item {
 
             Loader {
               id: winLoader
+              asynchronous: !winShell.shown
               active: winShell.shown || winShell.prog > 0.005 || winShell.warm
               width: winShell.dstW
               height: winShell.dstH
@@ -1676,7 +1708,8 @@ Item {
 
           IslandShell {
             id: sesShell
-            shown: root.activeDrawer === "session"
+            prewarmDelay: 4900
+            shown: screenScope.drawer === "session"
             originCenterX: rightBarRow.x + powerIcon.x + powerIcon.width / 2
             dstW: sesLoader.item ? sesLoader.item.implicitWidth : 224
             dstH: sesLoader.item ? sesLoader.item.implicitHeight : 274
@@ -1686,6 +1719,7 @@ Item {
 
             Loader {
               id: sesLoader
+              asynchronous: !sesShell.shown
               active: sesShell.shown || sesShell.prog > 0.005 || sesShell.warm
               width: sesShell.dstW
               height: sesShell.dstH
@@ -1697,7 +1731,26 @@ Item {
             }
           }
 
-          // ── FULLY TRANSPARENT MERGED TOP BAR ───────────────────────────
+        }
+      }
+
+      // ── TOP BAR: fully transparent ─────────────────────────────
+      PanelWindow {
+        id: barWin
+        screen: screenScope.modelData
+        visible: !root.barHidden
+        color: "transparent"
+        exclusionMode: ExclusionMode.Auto
+        anchors { top: true; left: true; right: true }
+        implicitHeight: root.barHeight
+        WlrLayershell.namespace: "anik-caelestia-bar"
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region { item: screenScope.hasFullscreen ? null : barStrip }
+
+        Item {
+          anchors.fill: parent
+
           Item {
             id: barStrip
             z: 10
@@ -2026,6 +2079,8 @@ Item {
               }
             }
 
+            // The load bars step rather than glide: easing a 2px line redrew the
+            // whole bar 30 times per sample, most of the shell's idle work.
             // CENTER-LEFT: CPU + micro load bar · Temp · RAM + micro load bar |
             Row {
               id: centerLeftRow
@@ -2084,10 +2139,9 @@ Item {
                       color: theme.alpha(theme.barText, 0.14)
                       Rectangle {
                         height: parent.height
-                        width: parent.width * Math.max(0.04, Math.min(1, sysStats.cpuPct / 100.0))
+                        width: Math.round(parent.width * Math.max(0.04, Math.min(1, sysStats.cpuPct / 100.0)))
                         radius: 1
                         color: sysStats.cpuPct > 80 ? theme.urgent : theme.barCpu
-                        Behavior on width { NumberAnimation { duration: Commons.Style.duration(260); easing.type: Easing.OutCubic } }
                       }
                     }
                   }
@@ -2113,10 +2167,9 @@ Item {
                       color: theme.alpha(theme.barText, 0.14)
                       Rectangle {
                         height: parent.height
-                        width: parent.width * Math.max(0.04, Math.min(1, sysStats.ramPct / 100.0))
+                        width: Math.round(parent.width * Math.max(0.04, Math.min(1, sysStats.ramPct / 100.0)))
                         radius: 1
                         color: sysStats.ramPct > 85 ? theme.warn : theme.barRam
-                        Behavior on width { NumberAnimation { duration: Commons.Style.duration(260); easing.type: Easing.OutCubic } }
                       }
                     }
                   }

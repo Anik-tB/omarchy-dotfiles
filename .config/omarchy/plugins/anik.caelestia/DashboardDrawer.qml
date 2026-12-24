@@ -701,6 +701,7 @@ Item {
               Layout.preferredHeight: 42
               radius: 14
               color: root.stayAwake ? root.pal.activeTile : root.pal.surfaceCard
+              GlassRim { cornerRadius: 14; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
               PlainText { anchors.centerIn: parent; text: root.stayAwake ? "󰅶" : "󰛊"; color: root.stayAwake ? root.pal.textBright : root.pal.textDim; font.family: root.pal.iconFont; font.pixelSize: 16 }
               MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleStayAwake() }
             }
@@ -709,6 +710,7 @@ Item {
               Layout.preferredHeight: 42
               radius: 14
               color: root.nightLight ? root.pal.alpha(root.pal.mix(root.pal.warn, root.pal.popupBg, 0.42), 0.72) : root.pal.surfaceCard
+              GlassRim { cornerRadius: 14; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
               PlainText { anchors.centerIn: parent; text: "󰖔"; color: root.nightLight ? root.pal.textBright : root.pal.textDim; font.family: root.pal.iconFont; font.pixelSize: 16 }
               MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.toggleNightLight() }
             }
@@ -717,6 +719,7 @@ Item {
               Layout.preferredHeight: 42
               radius: 14
               color: shotMa.containsMouse ? root.pal.surfaceHover : root.pal.surfaceCard
+              GlassRim { cornerRadius: 14; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
               PlainText { anchors.centerIn: parent; text: "󰄀"; color: root.pal.text; font.family: root.pal.iconFont; font.pixelSize: 16 }
               MouseArea {
                 id: shotMa
@@ -734,6 +737,7 @@ Item {
               Layout.preferredHeight: 42
               radius: 14
               color: pickMa.containsMouse ? root.pal.surfaceHover : root.pal.surfaceCard
+              GlassRim { cornerRadius: 14; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
               PlainText { anchors.centerIn: parent; text: "󰈋"; color: root.pal.text; font.family: root.pal.iconFont; font.pixelSize: 16 }
               MouseArea {
                 id: pickMa
@@ -1071,6 +1075,7 @@ Item {
 
           Rectangle {
             Layout.fillWidth: true; Layout.fillHeight: true; radius: 18
+            GlassRim { cornerRadius: 18; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
             color: root.pal.surfaceCard
             RowLayout {
               anchors.fill: parent; anchors.margins: 12; spacing: 10
@@ -1091,6 +1096,7 @@ Item {
 
           Rectangle {
             Layout.fillWidth: true; Layout.fillHeight: true; radius: 18
+            GlassRim { cornerRadius: 18; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
             color: root.pal.surfaceCard
             RowLayout {
               anchors.fill: parent; anchors.margins: 12; spacing: 10
@@ -1111,6 +1117,7 @@ Item {
 
           Rectangle {
             Layout.fillWidth: true; Layout.fillHeight: true; radius: 18
+            GlassRim { cornerRadius: 18; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
             color: root.pal.surfaceCard
             RowLayout {
               anchors.fill: parent; anchors.margins: 12; spacing: 10
@@ -1141,6 +1148,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 18
+            GlassRim { cornerRadius: 18; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
             color: root.pal.surfaceCard
 
             ColumnLayout {
@@ -1182,6 +1190,7 @@ Item {
             Layout.preferredWidth: 256
             Layout.fillHeight: true
             radius: 18
+            GlassRim { cornerRadius: 18; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
             color: root.pal.surfaceCard
 
             ColumnLayout {

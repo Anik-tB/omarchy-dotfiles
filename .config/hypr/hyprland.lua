@@ -41,7 +41,7 @@ hl.config({
       new_optimizations = true,
       xray = false,
       contrast = 1.02,
-      brightness = 0.96,
+      brightness = 0.64, -- holds white windows back so light text stays readable
       noise = 0.015,
       vibrancy = 0.54,
       vibrancy_darkness = 0.25,

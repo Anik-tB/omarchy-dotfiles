@@ -69,7 +69,7 @@ QtObject {
   readonly property color textBright: isDark ? mix(baseTextBright, Qt.rgba(1, 1, 1, 1), 0.55) : mix(baseTextBright, Qt.rgba(0.04, 0.05, 0.04, 1), 0.35)
   readonly property color text: isDark ? mix(popupText, Qt.rgba(1, 1, 1, 1), 0.34) : mix(popupText, Qt.rgba(0.05, 0.06, 0.05, 1), 0.22)
   readonly property color textDim: isDark ? mix(baseFg, Qt.rgba(1, 1, 1, 1), 0.16) : mix(popupText, popupBg, 0.28)
-  readonly property color textMuted: isDark ? mix(mix(baseMuted, baseFg, 0.45), textBright, 0.18) : mix(popupText, popupBg, 0.42)
+  readonly property color textMuted: isDark ? mix(mix(baseMuted, baseFg, 0.62), textBright, 0.24) : mix(popupText, popupBg, 0.42)
 
   // Semantic roles derived dynamically from palette colors
   readonly property color alert: isDark ? mix(baseAlert, textBright, 0.20) : mix(baseAlert, baseDeep, 0.22)
@@ -107,9 +107,9 @@ QtObject {
   readonly property color tileRim: rimTop
 
   // Liquid-glass outer shell & top bar tokens
-  readonly property color glassShell: alpha(mix(popupBg, baseFg, 0.08), isDark ? 0.58 : 0.72)
-  readonly property color barGlass: alpha(mix(popupBg, baseFg, 0.14), isDark ? 0.42 : 0.64)
-  readonly property color barRim: alpha(baseTextBright, isDark ? 0.22 : 0.36)
+  // The tint is dense enough that text still reads with pure white (or, in a
+  // light theme, pure black) behind the blur; the light and rims carry the look.
+  readonly property color glassShell: alpha(mix(popupBg, baseFg, 0.04), isDark ? 0.75 : 0.76)
   readonly property color glassBorder: isDark ? alpha(mix(baseTextBright, barActive, 0.22), 0.32) : alpha(mix(popupBorder, Qt.rgba(0, 0, 0, 1), 0.15), 0.38)
   readonly property color glassBorderBot: isDark ? alpha(mix(baseFg, barActive, 0.28), 0.28) : alpha(mix(popupBorder, Qt.rgba(0, 0, 0, 1), 0.20), 0.34)
   readonly property color glassInnerRim: isDark ? alpha(mix(baseTextBright, Qt.rgba(1, 1, 1, 1), 0.50), 0.28) : alpha(Qt.rgba(1, 1, 1, 1), 0.76)
@@ -127,13 +127,13 @@ QtObject {
 
   // Cohesive Obsidian-Moss + Mineral Silver-Ash + Sage-Cream bar readouts
   readonly property color barCpu: mix(baseBrightMagenta, textBright, 0.22)
-  readonly property color barTemp: mix(baseBrightCyan, textBright, 0.26)
-  readonly property color barRam: mix(baseBrightGreen, textBright, 0.28)
+  readonly property color barTemp: mix(baseBrightCyan, textBright, 0.50)
+  readonly property color barRam: mix(baseBrightGreen, textBright, 0.46)
   readonly property color barClock: textBright
-  readonly property color barBattery: mix(baseBrightGreen, textBright, 0.24)
+  readonly property color barBattery: mix(baseBrightGreen, textBright, 0.46)
   readonly property color barWarm: mix(baseYellow, textBright, 0.22)
   readonly property color barLink: barText
-  readonly property color barMuted: mix(baseMuted, baseFg, 0.34)
+  readonly property color barMuted: mix(baseMuted, baseFg, 0.62)
   readonly property color barHairline: alpha(barText, 0.32)
   readonly property color barFaint: alpha(barMuted, 0.58)
 

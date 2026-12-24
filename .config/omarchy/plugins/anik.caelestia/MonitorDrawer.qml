@@ -25,7 +25,8 @@ Item {
   property string statusNote: ""
 
   readonly property real targetWidth: 348
-  readonly property real targetHeight: Math.min(460, Math.max(252, mainCol.implicitHeight + 28))
+  property real maxHeight: 460
+  readonly property real targetHeight: Math.min(maxHeight, Math.max(252, mainCol.implicitHeight + 28))
   implicitWidth: targetWidth
   implicitHeight: targetHeight
 
@@ -413,6 +414,7 @@ Item {
         Layout.preferredHeight: 42
         radius: 14
         color: root.nightLight ? root.pal.alpha(root.pal.mix(root.pal.warn, root.pal.popupBg, 0.42), 0.72) : (nlMa.containsMouse ? root.pal.surfaceHover : root.pal.surfaceCard)
+        GlassRim { cornerRadius: 14; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
         Row {
           anchors.centerIn: parent
           spacing: 7
@@ -433,6 +435,7 @@ Item {
         Layout.preferredHeight: 42
         radius: 14
         color: root.stayAwake ? root.pal.activeTile : (awMa.containsMouse ? root.pal.surfaceHover : root.pal.surfaceCard)
+        GlassRim { cornerRadius: 14; topColor: root.pal.rimTop; midColor: root.pal.rimMid; bottomColor: root.pal.rimBot }
         Row {
           anchors.centerIn: parent
           spacing: 7

@@ -30,18 +30,8 @@ hl.config({
         inactive_opacity = 1.0,
 
         shadow = { enabled = false },
-        -- Blur is on only for the bar (see the layer rule at the end); every
-        -- window opts out below, so windows cost nothing extra. xray blurs just
-        -- the static wallpaper behind the bar, which is cached rather than
-        -- recomputed every frame.
-        blur = {
-            enabled = true,
-            size = 7,
-            passes = 2,
-            xray = true,
-            vibrancy = 0.25,
-            noise = 0.015,
-        },
+        -- Blur is set in hyprland.lua, and only shell layers use it (see the
+        -- layer rules at the end): every window opts out below.
     },
 
     misc = {
@@ -206,7 +196,9 @@ hl.animation({
 o.window(".*", { no_blur = true })
 hl.layer_rule({ match = { namespace = "omarchy-bar" }, blur = true, ignore_alpha = 0.3 })
 hl.layer_rule({ match = { namespace = "omarchy-notifications" }, blur = true, ignore_alpha = 0.2 })
-hl.layer_rule({ match = { namespace = "^anik-caelestia-shell$" }, blur = true, ignore_alpha = 0.12 })
+-- Drawers blur the live windows behind them, and animate themselves. The bar
+-- is fully transparent, so it needs no blur.
+hl.layer_rule({ match = { namespace = "^anik-caelestia-shell$" }, blur = true, ignore_alpha = 0.3, no_anim = true })
 for _, ns in ipairs({
   "omarchy-menu",
   "omarchy-clipboard",
