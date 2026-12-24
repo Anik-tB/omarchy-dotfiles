@@ -11,7 +11,7 @@ anik.indicators    | ~/.config/omarchy/plugins/anik.indicators    | shell/plugin
 anik.menu          | ~/.config/omarchy/plugins/anik.menu          | shell/plugins/menu
 anik.monitor       | ~/.config/omarchy/plugins/anik.monitor       | shell/plugins/panels/monitor
 anik.network       | ~/.config/omarchy/plugins/anik.network       | shell/plugins/panels/network
-anik.notifications | ~/.config/omarchy/plugins/anik.notifications (4.6.1 code + "Anik:" edits) | shell/plugins/notifications
+anik.notifications | ~/.config/omarchy/plugins/anik.notifications (4.6.3 code + "Anik:" edits) | shell/plugins/notifications
 anik.bell          | ~/.config/omarchy/plugins/anik.bell (reads live/history/quiet.json) | shell/plugins/notifications/Store.js
 anik.osd           | ~/.config/omarchy/plugins/anik.osd           | shell/plugins/osd
 anik.power         | ~/.config/omarchy/plugins/anik.power         | shell/plugins/panels/power
